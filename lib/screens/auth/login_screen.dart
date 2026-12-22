@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   static const _kRememberKey = 'dentaplan_remember_me';
   static const _kEmailKey = 'dentaplan_remembered_email';
+  static const _kSecretKey = 'dentaplan_remembered_secret';
 
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
@@ -33,18 +35,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _loadRememberedEmail();
+    _loadRememberedCredentials();
   }
 
-  Future<void> _loadRememberedEmail() async {
+  Future<void> _loadRememberedCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     final remember = prefs.getBool(_kRememberKey) ?? false;
     final savedEmail = prefs.getString(_kEmailKey) ?? '';
+    final savedSecret = prefs.getString(_kSecretKey) ?? '';
     if (!mounted) return;
     if (remember && savedEmail.isNotEmpty) {
+      String decodedPassword = '';
+      if (savedSecret.isNotEmpty) {
+        try {
+          decodedPassword = utf8.decode(base64Decode(savedSecret));
+        } catch (_) {
+          decodedPassword = '';
+        }
+      }
       setState(() {
         _rememberMe = true;
         _emailCtrl.text = savedEmail;
+        _passwordCtrl.text = decodedPassword;
       });
     }
   }
@@ -54,9 +66,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_rememberMe) {
       await prefs.setBool(_kRememberKey, true);
       await prefs.setString(_kEmailKey, _emailCtrl.text.trim());
+      await prefs.setString(
+        _kSecretKey,
+        base64Encode(utf8.encode(_passwordCtrl.text)),
+      );
     } else {
       await prefs.setBool(_kRememberKey, false);
       await prefs.remove(_kEmailKey);
+      await prefs.remove(_kSecretKey);
     }
   }
 
