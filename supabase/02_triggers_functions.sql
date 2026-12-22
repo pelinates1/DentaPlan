@@ -1,0 +1,610 @@
+-- ============================================================================
+-- DentaPlan — 02_triggers_functions.sql
+-- RBAC Helper Functions, Integrity Triggers & Atomic Business RPCs
+-- ============================================================================
+
+-- 1. Helper: current user's role code
+CREATE OR REPLACE FUNCTION public.current_user_role()
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT r.code
+  FROM public.users u
+  JOIN public.roles r ON r.id = u.role_id
+  WHERE u.id = auth.uid();
+$$;
+
+-- 2. Helper: current user's clinic_id
+CREATE OR REPLACE FUNCTION public.current_user_clinic_id()
+RETURNS UUID
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT u.clinic_id FROM public.users u WHERE u.id = auth.uid();
+$$;
+
+-- 3. Helper: check active account status
+CREATE OR REPLACE FUNCTION public.is_active_user()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.users u
+    WHERE u.id = auth.uid() AND u.status = 'active'
+  );
+$$;
+
+-- 4. Helper: check RBAC permission
+CREATE OR REPLACE FUNCTION public.has_permission(perm_code TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.users u
+    JOIN public.role_permissions rp ON rp.role_id = u.role_id
+    JOIN public.permissions p ON p.id = rp.permission_id
+    WHERE u.id = auth.uid()
+      AND u.status = 'active'
+      AND p.code = perm_code
+  );
+$$;
+
+-- 5. Trigger: create public.users & patient_profiles automatically on auth signup
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_patient_role_id UUID;
+  v_full_name TEXT;
+  v_phone TEXT;
+BEGIN
+  SELECT id INTO v_patient_role_id FROM public.roles WHERE code = 'patient' LIMIT 1;
+  IF v_patient_role_id IS NULL THEN
+    RAISE EXCEPTION 'Default patient role not seeded yet. Run 04_seed_data.sql first.';
+  END IF;
+
+  v_full_name := COALESCE(NULLIF(trim(NEW.raw_user_meta_data ->> 'full_name'), ''), split_part(NEW.email, '@', 1));
+  v_phone := COALESCE(trim(NEW.raw_user_meta_data ->> 'phone'), '');
+
+  INSERT INTO public.users (id, email, full_name, phone, role_id, status)
+  VALUES (NEW.id, NEW.email, v_full_name, v_phone, v_patient_role_id, 'active')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.patient_profiles (user_id)
+  VALUES (NEW.id)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  INSERT INTO public.notifications (user_id, type, title, body)
+  VALUES (
+    NEW.id,
+    'system',
+    'DentaPlan''e Hoş Geldiniz!',
+    'Diş hekimlerimizi keşfedebilir, randevu oluşturabilir ve tedavi süreçlerinizi buradan takip edebilirsiniz.'
+  );
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
+
+-- 6. Trigger: prevent non-admin users from altering role_id, status, or clinic_id
+CREATE OR REPLACE FUNCTION public.prevent_privilege_escalation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF auth.uid() IS NOT NULL AND public.current_user_role() <> 'admin' THEN
+    IF NEW.role_id IS DISTINCT FROM OLD.role_id
+       OR NEW.status IS DISTINCT FROM OLD.status
+       OR NEW.clinic_id IS DISTINCT FROM OLD.clinic_id THEN
+      RAISE EXCEPTION 'Yetkisiz işlem: Rol, klinik veya hesap durumu yalnızca Admin tarafından değiştirilebilir.'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_prevent_privilege_escalation ON public.users;
+CREATE TRIGGER trg_prevent_privilege_escalation
+BEFORE UPDATE ON public.users
+FOR EACH ROW EXECUTE FUNCTION public.prevent_privilege_escalation();
+
+-- 7. Trigger: keep treatment_plans total_cost and counts synced with treatment_items
+CREATE OR REPLACE FUNCTION public.sync_treatment_plan_totals()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_plan_id UUID;
+BEGIN
+  v_plan_id := COALESCE(NEW.plan_id, OLD.plan_id);
+
+  UPDATE public.treatment_plans
+  SET
+    total_cost = COALESCE((SELECT SUM(unit_price) FROM public.treatment_items WHERE plan_id = v_plan_id AND status <> 'skipped'), 0),
+    total_items_count = (SELECT COUNT(*) FROM public.treatment_items WHERE plan_id = v_plan_id AND status <> 'skipped'),
+    completed_items_count = (SELECT COUNT(*) FROM public.treatment_items WHERE plan_id = v_plan_id AND status = 'completed'),
+    updated_at = now()
+  WHERE id = v_plan_id;
+
+  RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_treatment_plan_totals ON public.treatment_items;
+CREATE TRIGGER trg_sync_treatment_plan_totals
+AFTER INSERT OR UPDATE OR DELETE ON public.treatment_items
+FOR EACH ROW EXECUTE FUNCTION public.sync_treatment_plan_totals();
+
+-- 8. Trigger: recalculate dentist rating average on new review
+CREATE OR REPLACE FUNCTION public.update_dentist_rating_stats()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_dentist_id UUID;
+BEGIN
+  v_dentist_id := COALESCE(NEW.dentist_id, OLD.dentist_id);
+
+  UPDATE public.dentist_profiles
+  SET
+    rating_avg = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM public.reviews WHERE dentist_id = v_dentist_id), 0),
+    rating_count = (SELECT COUNT(*) FROM public.reviews WHERE dentist_id = v_dentist_id),
+    updated_at = now()
+  WHERE user_id = v_dentist_id;
+
+  RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_update_dentist_rating_stats ON public.reviews;
+CREATE TRIGGER trg_update_dentist_rating_stats
+AFTER INSERT OR UPDATE OR DELETE ON public.reviews
+FOR EACH ROW EXECUTE FUNCTION public.update_dentist_rating_stats();
+
+-- ============================================================================
+-- Atomic Business RPCs
+-- ============================================================================
+
+-- 9. RPC: approve_treatment_plan (patient approves proposed plan + creates installments)
+CREATE OR REPLACE FUNCTION public.approve_treatment_plan(
+  p_plan_id UUID,
+  p_installment_count INT DEFAULT 1
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_plan RECORD;
+  v_payment_plan_id UUID;
+  v_per_installment NUMERIC(10,2);
+  v_remainder NUMERIC(10,2);
+  i INT;
+BEGIN
+  IF p_installment_count < 1 OR p_installment_count > 12 THEN
+    RAISE EXCEPTION 'Taksit sayısı 1 ile 12 arasında olmalıdır.';
+  END IF;
+
+  SELECT * INTO v_plan FROM public.treatment_plans WHERE id = p_plan_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Tedavi planı bulunamadı.';
+  END IF;
+
+  IF v_plan.patient_id <> auth.uid() AND public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Bu tedavi planını onaylama yetkiniz yok.' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_plan.status <> 'proposed' THEN
+    RAISE EXCEPTION 'Yalnızca onay bekleyen tedavi planları onaylanabilir.';
+  END IF;
+
+  UPDATE public.treatment_plans
+  SET status = 'in_progress', approved_at = now(), updated_at = now()
+  WHERE id = p_plan_id;
+
+  INSERT INTO public.payment_plans (treatment_plan_id, patient_id, clinic_id, total_amount, paid_amount, installment_count, status)
+  VALUES (p_plan_id, v_plan.patient_id, v_plan.clinic_id, v_plan.total_cost, 0, p_installment_count, 'active')
+  ON CONFLICT (treatment_plan_id) DO UPDATE
+    SET installment_count = EXCLUDED.installment_count, total_amount = EXCLUDED.total_amount, updated_at = now()
+  RETURNING id INTO v_payment_plan_id;
+
+  DELETE FROM public.payment_installments WHERE payment_plan_id = v_payment_plan_id;
+
+  v_per_installment := FLOOR((v_plan.total_cost / p_installment_count) * 100) / 100;
+  v_remainder := v_plan.total_cost - (v_per_installment * p_installment_count);
+
+  FOR i IN 1..p_installment_count LOOP
+    INSERT INTO public.payment_installments (payment_plan_id, installment_number, due_date, amount, status)
+    VALUES (
+      v_payment_plan_id,
+      i,
+      (CURRENT_DATE + ((i - 1) * INTERVAL '30 days'))::date,
+      CASE WHEN i = 1 THEN v_per_installment + v_remainder ELSE v_per_installment END,
+      'pending'
+    );
+  END LOOP;
+
+  INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
+  VALUES (
+    v_plan.dentist_id,
+    'treatment_plan',
+    'Tedavi Planı Onaylandı',
+    v_plan.title || ' başlıklı tedavi planı hasta tarafından ' || p_installment_count || ' taksit ile onaylandı.',
+    p_plan_id
+  );
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'treatment_plan.approved',
+    'treatment_plans',
+    p_plan_id,
+    jsonb_build_object('installment_count', p_installment_count, 'total_cost', v_plan.total_cost)
+  );
+
+  RETURN v_payment_plan_id;
+END;
+$$;
+
+-- 10. RPC: complete_treatment_item (dentist/admin marks item done & updates tooth record)
+CREATE OR REPLACE FUNCTION public.complete_treatment_item(
+  p_item_id UUID,
+  p_tooth_status TEXT DEFAULT NULL
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_item RECORD;
+  v_plan RECORD;
+  v_remaining INT;
+BEGIN
+  IF NOT public.has_permission('treatment:update') THEN
+    RAISE EXCEPTION 'Tedavi kalemini tamamlama yetkiniz yok.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_item FROM public.treatment_items WHERE id = p_item_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Tedavi kalemi bulunamadı.';
+  END IF;
+
+  SELECT * INTO v_plan FROM public.treatment_plans WHERE id = v_item.plan_id FOR UPDATE;
+  IF v_plan.dentist_id <> auth.uid() AND public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Yalnızca planın sorumlu diş hekimi veya Admin bu işlemi yapabilir.' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.treatment_items
+  SET status = 'completed', completed_at = now()
+  WHERE id = p_item_id;
+
+  IF v_item.tooth_number IS NOT NULL AND p_tooth_status IS NOT NULL THEN
+    INSERT INTO public.tooth_records (patient_id, tooth_number, status, notes, updated_by)
+    VALUES (v_plan.patient_id, v_item.tooth_number, p_tooth_status, COALESCE(v_item.dentist_note, ''), auth.uid())
+    ON CONFLICT (patient_id, tooth_number)
+    DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, updated_by = auth.uid(), updated_at = now();
+  END IF;
+
+  SELECT COUNT(*) INTO v_remaining
+  FROM public.treatment_items
+  WHERE plan_id = v_item.plan_id AND status NOT IN ('completed', 'skipped');
+
+  IF v_remaining = 0 THEN
+    UPDATE public.treatment_plans
+    SET status = 'completed', updated_at = now()
+    WHERE id = v_item.plan_id;
+  END IF;
+
+  INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
+  VALUES (
+    v_plan.patient_id,
+    'treatment_plan',
+    'Tedavi Adımı Tamamlandı',
+    v_plan.title || ' planınızdaki bir işlem hekiminiz tarafından tamamlandı.',
+    v_plan.id
+  );
+END;
+$$;
+
+-- 11. RPC: record_installment_payment (secretary, admin)
+CREATE OR REPLACE FUNCTION public.record_installment_payment(
+  p_installment_id UUID,
+  p_method TEXT
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_inst RECORD;
+  v_plan RECORD;
+  v_total_paid NUMERIC(10,2);
+BEGIN
+  IF NOT public.has_permission('payment:record') THEN
+    RAISE EXCEPTION 'Tahsilat kaydetme yetkiniz yok.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_method NOT IN ('cash', 'card', 'bank_transfer', 'online') THEN
+    RAISE EXCEPTION 'Geçersiz ödeme yöntemi.';
+  END IF;
+
+  SELECT * INTO v_inst FROM public.payment_installments WHERE id = p_installment_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Taksit kaydı bulunamadı.';
+  END IF;
+
+  IF v_inst.status = 'paid' THEN
+    RAISE EXCEPTION 'Bu taksit zaten ödenmiş.';
+  END IF;
+
+  SELECT * INTO v_plan FROM public.payment_plans WHERE id = v_inst.payment_plan_id FOR UPDATE;
+
+  UPDATE public.payment_installments
+  SET
+    paid_amount = amount,
+    payment_method = p_method,
+    status = 'paid',
+    paid_at = now(),
+    recorded_by = auth.uid()
+  WHERE id = p_installment_id;
+
+  SELECT COALESCE(SUM(paid_amount), 0) INTO v_total_paid
+  FROM public.payment_installments
+  WHERE payment_plan_id = v_plan.id;
+
+  UPDATE public.payment_plans
+  SET
+    paid_amount = v_total_paid,
+    status = CASE WHEN v_total_paid >= total_amount THEN 'completed' ELSE 'active' END,
+    updated_at = now()
+  WHERE id = v_plan.id;
+
+  INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
+  VALUES (
+    v_plan.patient_id,
+    'payment',
+    'Ödeme Tahsilatı İşlendi',
+    v_inst.installment_number || '. taksit ödemeniz (' || v_inst.amount || ' TL) başarıyla kaydedildi.',
+    v_plan.id
+  );
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'payment.recorded',
+    'payment_installments',
+    p_installment_id,
+    jsonb_build_object('amount', v_inst.amount, 'method', p_method, 'payment_plan_id', v_plan.id)
+  );
+END;
+$$;
+
+-- 12. RPC: admin_update_user_role (admin only)
+CREATE OR REPLACE FUNCTION public.admin_update_user_role(
+  target_user_id UUID,
+  new_role_code TEXT,
+  reason TEXT DEFAULT ''
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_new_role_id UUID;
+  v_old_role_code TEXT;
+  v_default_clinic UUID;
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Rol değiştirme yalnızca Admin yetkisindedir.' USING ERRCODE = '42501';
+  END IF;
+
+  IF target_user_id = auth.uid() AND new_role_code <> 'admin' THEN
+    RAISE EXCEPTION 'Admin kendi rolünü düşüremez.';
+  END IF;
+
+  SELECT id INTO v_new_role_id FROM public.roles WHERE code = new_role_code;
+  IF v_new_role_id IS NULL THEN
+    RAISE EXCEPTION 'Geçersiz rol kodu: %', new_role_code;
+  END IF;
+
+  SELECT r.code INTO v_old_role_code
+  FROM public.users u JOIN public.roles r ON r.id = u.role_id
+  WHERE u.id = target_user_id;
+
+  UPDATE public.users SET role_id = v_new_role_id, updated_at = now()
+  WHERE id = target_user_id;
+
+  IF new_role_code = 'dentist' THEN
+    SELECT id INTO v_default_clinic FROM public.clinics WHERE is_active = true LIMIT 1;
+    INSERT INTO public.dentist_profiles (user_id, clinic_id, specialty)
+    VALUES (target_user_id, v_default_clinic, 'Genel Diş Hekimliği')
+    ON CONFLICT (user_id) DO NOTHING;
+  END IF;
+
+  INSERT INTO public.notifications (user_id, type, title, body)
+  VALUES (
+    target_user_id,
+    'system',
+    'Hesap Rolünüz Güncellendi',
+    'Sistem yöneticisi rolünüzü "' || new_role_code || '" olarak güncelledi.'
+  );
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'user.role_changed',
+    'users',
+    target_user_id,
+    jsonb_build_object('old_role', v_old_role_code, 'new_role', new_role_code, 'reason', reason)
+  );
+END;
+$$;
+
+-- 13. RPC: admin_update_user_status (admin only — also toggles dentist availability)
+CREATE OR REPLACE FUNCTION public.admin_update_user_status(
+  target_user_id UUID,
+  new_status TEXT,
+  reason TEXT DEFAULT ''
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Hesap durumu değiştirme yalnızca Klinik Müdürü (Admin) yetkisindedir.' USING ERRCODE = '42501';
+  END IF;
+
+  IF target_user_id = auth.uid() THEN
+    RAISE EXCEPTION 'Klinik Müdürü kendi hesap durumunu değiştiremez.';
+  END IF;
+
+  IF new_status NOT IN ('active', 'suspended', 'banned') THEN
+    RAISE EXCEPTION 'Geçersiz hesap durumu.';
+  END IF;
+
+  UPDATE public.users SET status = new_status, updated_at = now()
+  WHERE id = target_user_id;
+
+  UPDATE public.dentist_profiles
+  SET is_accepting_patients = (new_status = 'active'), updated_at = now()
+  WHERE user_id = target_user_id;
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'user.status_changed',
+    'users',
+    target_user_id,
+    jsonb_build_object('new_status', new_status, 'reason', reason)
+  );
+END;
+$$;
+
+-- 13b. RPC: admin_assign_staff_profile (assigns dentist/secretary corporate profile & clinic)
+CREATE OR REPLACE FUNCTION public.admin_assign_staff_profile(
+  target_user_id UUID,
+  target_role_code TEXT,
+  target_clinic_id UUID DEFAULT NULL,
+  target_specialty TEXT DEFAULT 'Genel Diş Hekimliği',
+  target_experience INT DEFAULT 1,
+  reason TEXT DEFAULT 'Yeni personel kurumsal kaydı'
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_role_id UUID;
+  v_clinic UUID;
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Personel tanımlama yalnızca Klinik Müdürü (Admin) yetkisindedir.' USING ERRCODE = '42501';
+  END IF;
+
+  IF target_role_code NOT IN ('dentist', 'secretary') THEN
+    RAISE EXCEPTION 'Personel rolü yalnızca dentist veya secretary olabilir.';
+  END IF;
+
+  SELECT id INTO v_role_id FROM public.roles WHERE code = target_role_code;
+  v_clinic := COALESCE(target_clinic_id, (SELECT id FROM public.clinics WHERE is_active = true LIMIT 1));
+
+  UPDATE public.users
+  SET role_id = v_role_id, clinic_id = v_clinic, status = 'active', updated_at = now()
+  WHERE id = target_user_id;
+
+  IF target_role_code = 'dentist' THEN
+    INSERT INTO public.dentist_profiles (user_id, clinic_id, specialty, experience_years, is_accepting_patients)
+    VALUES (target_user_id, v_clinic, COALESCE(NULLIF(trim(target_specialty), ''), 'Genel Diş Hekimliği'), GREATEST(target_experience, 0), true)
+    ON CONFLICT (user_id) DO UPDATE
+      SET clinic_id = EXCLUDED.clinic_id,
+          specialty = EXCLUDED.specialty,
+          experience_years = EXCLUDED.experience_years,
+          is_accepting_patients = true,
+          updated_at = now();
+  END IF;
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'staff.created',
+    'users',
+    target_user_id,
+    jsonb_build_object('role', target_role_code, 'clinic_id', v_clinic, 'reason', reason)
+  );
+END;
+$$;
+
+-- 14. RPC: get_clinic_analytics (secretary & admin only)
+CREATE OR REPLACE FUNCTION public.get_clinic_analytics()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_result JSONB;
+BEGIN
+  IF NOT public.has_permission('analytics:read') THEN
+    RAISE EXCEPTION 'Klinik raporlarını görüntüleme yetkiniz yok.' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT jsonb_build_object(
+    'total_patients', (SELECT COUNT(*) FROM public.users u JOIN public.roles r ON r.id = u.role_id WHERE r.code = 'patient'),
+    'total_dentists', (SELECT COUNT(*) FROM public.users u JOIN public.roles r ON r.id = u.role_id WHERE r.code = 'dentist'),
+    'total_appointments', (SELECT COUNT(*) FROM public.appointments),
+    'completed_appointments', (SELECT COUNT(*) FROM public.appointments WHERE status = 'completed'),
+    'active_treatment_plans', (SELECT COUNT(*) FROM public.treatment_plans WHERE status IN ('proposed', 'approved', 'in_progress')),
+    'completed_treatment_plans', (SELECT COUNT(*) FROM public.treatment_plans WHERE status = 'completed'),
+    'total_revenue', COALESCE((SELECT SUM(paid_amount) FROM public.payment_plans), 0),
+    'pending_receivables', COALESCE((SELECT SUM(GREATEST(total_amount - paid_amount, 0)) FROM public.payment_plans WHERE status <> 'cancelled'), 0),
+    'category_breakdown', COALESCE((
+      SELECT jsonb_agg(row_to_json(t))
+      FROM (
+        SELECT c.name AS category_name, c.color_hex, COUNT(ti.id) AS item_count
+        FROM public.treatment_categories c
+        LEFT JOIN public.procedures p ON p.category_id = c.id
+        LEFT JOIN public.treatment_items ti ON ti.procedure_id = p.id
+        GROUP BY c.id, c.name, c.color_hex
+        ORDER BY item_count DESC
+      ) t
+    ), '[]'::jsonb)
+  ) INTO v_result;
+
+  RETURN v_result;
+END;
+$$;
