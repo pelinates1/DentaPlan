@@ -1,0 +1,50 @@
+# 06 — Kimlik Doğrulama ve Yetkilendirme (DentaPlan)
+
+## 1. Kimlik Doğrulama (Authentication)
+
+**Supabase Auth** üzerinden JWT tabanlı oturum yönetimi kullanılır:
+- **Kayıt (`signUp`):** Dışarıdan kayıt ekranı yalnızca `patient` (Hasta) rolü içindir; kurumsal alan adları (`@dr.dentaplan.com`, `@sekreter.dentaplan.com`, `@admin.dentaplan.com`) hasta kaydında reddedilir. Yeni Diş Hekimi ve Sekreter kurumsal hesapları yalnızca **Klinik Müdürü (`admin`)** tarafından yönetim panelinden oluşturulur.
+- **Giriş (`signInWithPassword`):** Tek giriş ekranı kurumsal e-posta uzantısından kullanıcı türünü anlık tanıyıp rozet gösterir (`@dr.dentaplan.com` → Diş Hekimi, `@sekreter.dentaplan.com` → Sekreter, `@admin.dentaplan.com` → Klinik Müdürü, diğerleri → Hasta). Giriş sonrasında `users` + `roles` + `role_permissions` sunucudan yüklenir; `suspended` (işten ayrılmış/pasif) veya `banned` hesapların oturumu derhal sonlandırılır.
+- **Oturum Takibi:** `auth.onAuthStateChange` Riverpod üzerinden canlı izlenir.
+- **Çıkış (`signOut`):** Cihazdaki token ve tüm önbellek temizlenir, kullanıcı `/login` ekranına yönlendirilir.
+
+---
+
+## 2. Çoklu Rol Yetki Matrisi (4 Rol — CRUD Authorization)
+
+| Modül / Kaynak | İşlem | `patient` | `dentist` | `secretary` | `admin` |
+|---|---|:---:|:---:|:---:|:---:|
+| **Klinikler, Kategoriler, İşlemler** | Read | Evet | Evet | Evet | Evet |
+| **Klinikler, Kategoriler, İşlemler** | Create / Update / Delete | Hayır | Hayır | Hayır | **Evet** |
+| **Diş Şeması (`tooth_records`)** | Read | Kendi dişleri | Hastalarının dişleri | Salt okunur özet | Tümü |
+| **Diş Şeması (`tooth_records`)** | Create / Update | Hayır | **Evet** | Hayır | **Evet** |
+| **Tedavi Planları & Kalemleri** | Create / Edit Items | Hayır | **Evet** | Hayır | **Evet** |
+| **Tedavi Planı Onay / Red** | Approve / Reject | **Evet (Kendi planı)** | Hayır | Hayır | **Evet** |
+| **Randevular (`appointments`)** | Create (Talep) | **Evet** | **Evet** | **Evet** | **Evet** |
+| **Randevu Onay / Tamamla** | Confirm / Complete | Hayır | **Evet** | **Evet** | **Evet** |
+| **Seans Notları (`session_notes`)** | Read | Kendi randevuları | Kendi randevuları | Klinik randevuları | Tümü |
+| **Seans Notları (`session_notes`)** | Create / Update | Hayır | **Evet** | Hayır | **Evet** |
+| **Ödeme Planları & Taksitler** | Read | Kendi ödemeleri | Kendi hastaları | Tüm klinik ödemeleri | Tümü |
+| **Taksit Tahsilatı Kaydet (Borç Düşme)** | Record Payment | Hayır | Hayır | **Evet** | **Evet** |
+| **Bildirimler (`notifications`)** | Read / Mark Read | Kendi bildirimleri | Kendi bildirimleri | Kendi bildirimleri | Kendi bildirimleri |
+| **Değerlendirmeler (`reviews`)** | Create | **Evet (Tamamlanan randevu)** | Hayır | Hayır | Hayır |
+| **Klinik Analitiği (`analytics`)** | Read | Hayır | Hayır | **Evet** | **Evet** |
+| **Personel Ekle / Pasife Al / Yetki Matrisi** | Manage | Hayır | Hayır | Hayır | **Evet** |
+| **Denetim Kayıtları (`audit_logs`)** | Read | Hayır | Hayır | Kendi tahsilat logları | **Tümü** |
+
+---
+
+## 3. Çift Katmanlı Güvenlik Uygulaması
+
+### Katman 1: Flutter İstemci Koruması (`GoRouter` + `PermissionGate`)
+- Giriş yapmamış kullanıcı yalnızca `/splash`, `/login`, `/register` rotalarını görebilir.
+- `/treatments/new` -> yalnızca `dentist` ve `admin`.
+- `/clinic/analytics` -> yalnızca `secretary` ve `admin`.
+- `/admin/users` -> yalnızca `admin`.
+- Ekran içi kritik aksiyonlar `PermissionGate(permission: ...)` bileşeniyle korunur.
+
+### Katman 2: Sunucu Tarafı Güvenlik (PostgreSQL RLS + SECURITY DEFINER RPC)
+- **19 tablonun tamamında** `ENABLE ROW LEVEL SECURITY` aktiftir.
+- `public.current_user_role()`, `public.has_permission(perm_code)` ve `public.is_active_user()` fonksiyonları her SQL politikasında zorunlu kontrol sağlar.
+- Hasta başka bir hastanın tıbbi geçmişini, diş şemasını, tedavi planını veya ödeme kayıtlarını API üzerinden doğrudan sorgulasa dahi PostgreSQL RLS boş/yetkisiz sonuç döner (`42501`).
+- `audit_logs` yalnızca eklenebilir (append-only); admin dahil kimse denetim kaydını güncelleyemez veya silemez.

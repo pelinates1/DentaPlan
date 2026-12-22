@@ -1,0 +1,103 @@
+# 04 — Veritabanı Tasarımı (Database Design — 19 İlişkisel Tablo)
+
+## 1. Genel Bakış
+
+**DentaPlan** veritabanı Supabase üzerinde çalışan PostgreSQL 15+ ilişkisel veritabanında **19 adet birbiriyle ilişkili tablo** olarak tasarlanmıştır. Tüm tablolarda UUID birincil anahtar, yabancı anahtar kısıtları (`FOREIGN KEY`), veri bütünlüğü kısıtları (`CHECK`, `UNIQUE`), indeksler ve satır düzeyinde güvenlik (`RLS`) yer alır.
+
+### 19 Tabloluk Envanter
+
+| # | Tablo Adı | Modül | Amaç |
+|---|---|---|---|
+| 1 | `roles` | Yetkilendirme | 4 sistem rolü (`admin`, `secretary`, `dentist`, `patient`) |
+| 2 | `permissions` | Yetkilendirme | İşlem bazlı yetki kodları (`treatment:create`, `payment:record` vb.) |
+| 3 | `role_permissions` | Yetkilendirme | Rol–yetki çoktan-çoğa (N:M) eşleşme tablosu |
+| 4 | `users` | Kullanıcı | `auth.users` ile 1:1 bağlı profil, rol, telefon, hesap durumu |
+| 5 | `clinics` | Klinik | Diş kliniği şubeleri, adres, şehir, telefon, çalışma saatleri |
+| 6 | `dentist_profiles` | Hekim | Diş hekimi uzmanlığı, sicil no, deneyim, bağlı klinik, ortalama puan |
+| 7 | `patient_profiles` | Hasta | Alerjiler, kronik hastalıklar, kan grubu, acil durum kişisi, doğum tarihi |
+| 8 | `treatment_categories` | Katalog | Tedavi dalları (Endodonti, İmplantoloji, Ortodonti, Estetik, Restoratif, Muayene) |
+| 9 | `procedures` | Katalog | Standart diş işlemleri, tahmini süre ve referans ücret kataloğu |
+| 10 | `tooth_records` | Odontogram | Hasta bazlı FDI 11–48 diş durum kayıtları (`healthy`, `caries`, `filling`, `root_canal`, `crown`, `implant`, `missing`, `planned`) |
+| 11 | `treatment_plans` | Tedavi | Çok aşamalı hasta tedavi planı, toplam tutar, durum ve ilerleme |
+| 12 | `treatment_items` | Tedavi | Plan içindeki her bir diş/işlem adımı, seans sırası, fiyat ve tamamlanma durumu |
+| 13 | `appointments` | Randevu | Hasta–hekim randevuları, tarih/saat, süre, bağlı tedavi kalemi ve durum |
+| 14 | `session_notes` | Seans | Seans klinik notları, reçete özeti ve işlem sonrası bakım talimatları |
+| 15 | `payment_plans` | Ödeme | Tedavi planına bağlı toplam tutar, ödenen tutar ve taksit sayısı |
+| 16 | `payment_installments` | Ödeme | Vade bazlı taksit kalemleri, ödeme yöntemi ve tahsilat durumu |
+| 17 | `notifications` | Bildirim | Randevu, tedavi planı, bakım notu, ödeme ve sistem bildirimleri (Realtime) |
+| 18 | `reviews` | Değerlendirme | Tamamlanan randevular sonrası 1–5 yıldız hekim puanlama ve yorumları |
+| 19 | `audit_logs` | Denetim | Personel kaydı, rol değişikliği, tedavi onayı, tahsilat ve kritik işlem denetim izleri |
+
+---
+
+## 2. Varlık İlişki Diyagramı (ER Diagram)
+
+```mermaid
+erDiagram
+    roles ||--o{ role_permissions : "yetkiye sahiptir"
+    permissions ||--o{ role_permissions : "role atanır"
+    roles ||--o{ users : "rolünü belirler"
+
+    clinics ||--o{ dentist_profiles : "hekim çalıştırır"
+    users ||--o| dentist_profiles : "hekim profili"
+    users ||--o| patient_profiles : "hasta tıbbi profili"
+
+    treatment_categories ||--o{ procedures : "işlemleri gruplar"
+    users ||--o{ tooth_records : "diş şemasına sahiptir"
+
+    users ||--o{ treatment_plans : "hasta planları"
+    users ||--o{ treatment_plans : "hekim planları"
+    clinics ||--o{ treatment_plans : "klinikte uygulanır"
+    treatment_plans ||--o{ treatment_items : "işlem kalemi içerir"
+    procedures ||--o{ treatment_items : "işlem tanımı"
+
+    users ||--o{ appointments : "randevu alır"
+    users ||--o{ appointments : "muayene eder"
+    clinics ||--o{ appointments : "randevu şubesi"
+    treatment_items ||--o{ appointments : "seansını uygular"
+    appointments ||--o{ session_notes : "seans notu içerir"
+
+    treatment_plans ||--o| payment_plans : "ödeme planı açar"
+    payment_plans ||--o{ payment_installments : "taksitlere bölünür"
+
+    users ||--o{ notifications : "bildirim alır"
+    appointments ||--o| reviews : "değerlendirilir"
+    users ||--o{ audit_logs : "denetim kaydı üretir"
+```
+
+---
+
+## 3. Tablo Alan Özeti ve Veri Bütünlüğü Kuralları
+
+- **`roles(id, code UNIQUE, name, description, priority, created_at)`**
+- **`permissions(id, code UNIQUE, module, description)`**
+- **`role_permissions(role_id FK, permission_id FK, assigned_at)`** — PK `(role_id, permission_id)`
+- **`users(id PK FK auth.users, email UNIQUE, full_name, phone, avatar_url, role_id FK, clinic_id FK nullable, status CHECK(active/suspended/banned), created_at, updated_at)`**
+- **`clinics(id, name, city, district, address, phone, working_hours, is_active, created_at)`**
+- **`dentist_profiles(user_id PK FK users, clinic_id FK clinics, specialty, license_number UNIQUE, bio, experience_years, rating_avg, rating_count, working_days, is_accepting_patients, updated_at)`**
+- **`patient_profiles(user_id PK FK users, birth_date, blood_type, allergies, chronic_conditions, emergency_contact_name, emergency_contact_phone, notes, updated_at)`**
+- **`treatment_categories(id, name UNIQUE, slug UNIQUE, icon_name, color_hex, is_active, created_at)`**
+- **`procedures(id, category_id FK, code UNIQUE, name, description, default_price NUMERIC(10,2), estimated_minutes INT, is_active, created_at)`**
+- **`tooth_records(id, patient_id FK users, tooth_number INT CHECK(11..18, 21..28, 31..38, 41..48), status CHECK(healthy/caries/filling/root_canal/crown/implant/missing/planned), notes, updated_by FK users, updated_at)`** — `UNIQUE(patient_id, tooth_number)`
+- **`treatment_plans(id, patient_id FK, dentist_id FK, clinic_id FK, title, summary, status CHECK(draft/proposed/approved/in_progress/completed/cancelled), total_cost NUMERIC(10,2), completed_items_count INT, total_items_count INT, approved_at, created_at, updated_at)`**
+- **`treatment_items(id, plan_id FK, procedure_id FK, tooth_number INT nullable, step_order INT, unit_price NUMERIC(10,2), status CHECK(pending/in_progress/completed/skipped), dentist_note, completed_at, created_at)`**
+- **`appointments(id, patient_id FK, dentist_id FK, clinic_id FK, treatment_plan_id FK nullable, treatment_item_id FK nullable, scheduled_at TIMESTAMPTZ, duration_minutes INT, reason, status CHECK(requested/confirmed/completed/cancelled/no_show), cancellation_reason, created_at, updated_at)`**
+- **`session_notes(id, appointment_id FK, dentist_id FK, clinical_summary, prescription_note, post_care_instructions, next_visit_recommendation, created_at)`**
+- **`payment_plans(id, treatment_plan_id UNIQUE FK, patient_id FK, clinic_id FK, total_amount NUMERIC(10,2), paid_amount NUMERIC(10,2), installment_count INT, status CHECK(active/completed/overdue/cancelled), created_at, updated_at)`**
+- **`payment_installments(id, payment_plan_id FK, installment_number INT, due_date DATE, amount NUMERIC(10,2), paid_amount NUMERIC(10,2), payment_method CHECK(cash/card/bank_transfer/online), status CHECK(pending/paid/overdue), paid_at, recorded_by FK users, created_at)`**
+- **`notifications(id, user_id FK, type, title, body, related_entity_id, is_read, created_at)`**
+- **`reviews(id, appointment_id UNIQUE FK, patient_id FK, dentist_id FK, rating INT CHECK(1..5), comment, created_at)`**
+- **`audit_logs(id, actor_id FK, action, entity_type, entity_id, metadata JSONB, created_at)`**
+
+---
+
+## 4. Otomatik Trigger ve Atomik RPC Fonksiyonları
+
+1. **`handle_new_auth_user` (Trigger):** Yeni kayıt olan her kullanıcıya otomatik `patient` rolü ve boş `patient_profiles` kaydı oluşturur (istemciden ayrıcalıklı rol enjeksiyonunu engeller).
+2. **`prevent_privilege_escalation` (Trigger):** Admin olmayan kullanıcıların `users.role_id` veya `users.status` alanlarını doğrudan değiştirmesini engeller.
+3. **`sync_treatment_plan_totals` (Trigger):** `treatment_items` ekleme/güncelleme/silme işlemlerinde `treatment_plans.total_cost`, `total_items_count` ve `completed_items_count` alanlarını otomatik senkronize eder.
+4. **`update_dentist_rating_stats` (Trigger):** Yeni değerlendirmede `dentist_profiles.rating_avg` ve `rating_count` değerlerini günceller.
+5. **`approve_treatment_plan(p_plan_id, p_installment_count)` (RPC):** Hasta planı onayladığında planı `in_progress` yapar, otomatik `payment_plans` ve eşit bölünmüş `payment_installments` satırlarını oluşturur, hekime bildirim ve `audit_logs` yazar.
+6. **`complete_treatment_item(p_item_id, p_tooth_status)` (RPC):** Hekim işlem kalemini tamamlar, bağlı dişin odontogram kaydını günceller, tüm kalemler bittiyse planı `completed` yapar ve hastaya bildirim gönderir.
+7. **`record_installment_payment(p_installment_id, p_method)` (RPC):** Sekreter veya Klinik Müdürü taksit tahsilatı kaydedip hastanın borcundan düşer; `payment_plans.paid_amount` ve `status` atomik güncellenir, `audit_logs` ve bildirim oluşur.
+8. **`admin_assign_staff_profile` / `admin_update_user_role` / `admin_update_user_status` / `get_clinic_analytics` (RPC):** Yalnızca yetkili rollerin çağırabildiği güvenli sunucu fonksiyonlarıdır.
