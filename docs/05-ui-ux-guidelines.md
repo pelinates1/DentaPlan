@@ -2,16 +2,22 @@
 
 ## 1. Tasarım Kimliği
 
-**DentaPlan**, yüksek kontrastlı, okunaklı, modern ve mobil kullanım alışkanlıklarına uygun bir **Material 3** arayüzüne sahiptir. Açık (Light) ve Koyu (Dark) tema desteği tek bir merkezi tema dosyası (`app_theme.dart`) üzerinden yönetilir; renk paleti geliştirme sürecinde gerektiğinde merkezi olarak güncellenebilir.
+**DentaPlan**, yüksek kontrastlı, okunaklı, modern ve mobil kullanım alışkanlıklarına uygun bir **Material 3** arayüzüne sahiptir. Varsayılan olarak **Gece & Buz Mavi** koyu tema aktif gelir; kullanıcı Ayarlar ekranından Açık (Light) temaya da geçebilir. Tüm renk ve bileşen kuralları tek bir merkezi dosyadan (`lib/core/theme/app_theme.dart`) yönetilir.
 
-### Başlangıç Renk Sistemi (Light & Dark Tema)
-| Rol | Kullanım |
-|---|---|
-| **Primary (Ana Marka Rengi)** | Ana butonlar, aktif sekmeler, marka vurgusu |
-| **Secondary (Yardımcı Vurgu)** | Bilgi kartları, rozetler, randevu vurguları |
-| **Tertiary (Uyarı / Puan)** | Yıldız puanları, bekleyen onaylar, vade hatırlatmaları |
-| **Error (Hata / Kritik)** | Çürük diş durumu, geciken taksit, iptal/hata mesajları |
-| **Surface / Background** | Sayfa arka planı ve kart yüzeyleri (yüksek okunabilirlik) |
+### Renk Sistemi (Gece & Buz Mavi)
+| Rol | Hex Kodu | Kullanım |
+|---|---|---|
+| **Background (Gece Laciverti)** | `#0E172A` | Ana sayfa arka planı |
+| **Surface (Koyu Slate)** | `#16223A` | Kartlar, form alanları, AppBar ve alt navigasyon |
+| **Border (Lacivert Çerçeve)** | `#293B5F` | Kart ve giriş alanı çerçeveleri |
+| **Primary (Buz Mavisi)** | `#0EA5E9` / `#38BDF8` | Ana aksiyon butonları, ikonlar, aktif sekmeler |
+| **Highlight (Açık Gök Mavisi)** | `#7DD3FC` | Buton kenarlığı, linkler ve vurgu etiketleri |
+| **Text (Gümüş Beyaz / Slate)** | `#F1F5F9` / `#94A3B8` | Başlıklar, gövde metinleri ve ikincil açıklamalar |
+| **Error (Hata / Uyarı)** | `#F87171` | Doğrulama hataları, başlık altı uyarı kutusu, çürük diş durumu |
+
+### Marka Logosu ve Uyarı Standardı
+- **Özel Vektör Diş Logosu (`ToothLogo`):** Açılış, giriş, kayıt ve şifre sıfırlama ekranlarında mavi gradyan zeminli, buz mavisi çerçeveli özel çizim diş logosu kullanılır.
+- **Başlık Altı Uyarı Kutusu (`AuthAlertBanner`):** Hata ve başarı mesajları doğrudan ekran başlığının (`DentaPlan` / `Şifre Sıfırlama`) hemen altında uyarı kartı olarak gösterilir ve kullanıcı yeni bir işlem yapmaya başladığında otomatik olarak temizlenir.
 
 ### FDI Diş Şeması (Odontogram) Renk Kodları
 - **Sağlıklı (`healthy`):** Açık nötr yüzey (`#E2E8F0`)
