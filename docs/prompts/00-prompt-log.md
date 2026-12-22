@@ -13,3 +13,4 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-01** | `01-database-implementation.md` | 19 Tabloluk PostgreSQL Şeması, Trigger, RPC, RLS ve Seed SQL | Tamamlandı |
 | **P-02** | `02-flutter-iskelet-ve-tema.md` | Flutter İskeleti, Gece & Buz Mavi Tema, Diş Logosu ve Splash (S01) | Tamamlandı |
 | **P-03** | `03-giris-ve-sifre-sifirlama.md` | Giriş Yap (S02), Şifre Sıfırlama Penceresi ve Başlık Altı Uyarılar | Tamamlandı |
+| **P-04** | `04-hasta-kayit-ekrani.md` | Hasta Kayıt Ekranı (S03), Canlı Şifre Kuralları ve Çift Kayıt Kontrolü | Tamamlandı |
