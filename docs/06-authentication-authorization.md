@@ -4,7 +4,8 @@
 
 **Supabase Auth** üzerinden JWT tabanlı oturum yönetimi kullanılır:
 - **Kayıt (`signUp`):** Dışarıdan kayıt ekranı yalnızca `patient` (Hasta) rolü içindir; kurumsal alan adları (`@dr.dentaplan.com`, `@sekreter.dentaplan.com`, `@admin.dentaplan.com`) hasta kaydında reddedilir. Yeni Diş Hekimi ve Sekreter kurumsal hesapları yalnızca **Klinik Müdürü (`admin`)** tarafından yönetim panelinden oluşturulur.
-- **Giriş (`signInWithPassword`):** Tek giriş ekranı kurumsal e-posta uzantısından kullanıcı türünü anlık tanıyıp rozet gösterir (`@dr.dentaplan.com` → Diş Hekimi, `@sekreter.dentaplan.com` → Sekreter, `@admin.dentaplan.com` → Klinik Müdürü, diğerleri → Hasta). Giriş sonrasında `users` + `roles` + `role_permissions` sunucudan yüklenir; `suspended` (işten ayrılmış/pasif) veya `banned` hesapların oturumu derhal sonlandırılır.
+- **Giriş (`signInWithPassword`):** Tüm roller (Hasta, Diş Hekimi, Sekreter, Klinik Müdürü) tek ve sade bir giriş ekranından giriş yapar; ekranda ekstra rol etiketi gösterilmeden giriş sonrasında `users` + `roles` + `role_permissions` sunucudan yüklenerek kullanıcı otomatik olarak rolüne uygun arayüze yönlendirilir. `suspended` (işten ayrılmış/pasif) veya `banned` hesapların oturumu derhal sonlandırılır.
+- **Beni Hatırla & Uyarılar:** Kullanıcı dilerse **Beni Hatırla** kutucuğuyla e-posta ve şifre bilgilerini cihazda kodlanmış biçimde (`SharedPreferences`) saklayabilir. Giriş, kayıt ve şifre sıfırlama uyarıları ekran başlığının hemen altında gösterilir ve yeni işlemle otomatik temizlenir.
 - **Oturum Takibi:** `auth.onAuthStateChange` Riverpod üzerinden canlı izlenir.
 - **Çıkış (`signOut`):** Cihazdaki token ve tüm önbellek temizlenir, kullanıcı `/login` ekranına yönlendirilir.
 

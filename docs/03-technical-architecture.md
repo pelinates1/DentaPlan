@@ -12,6 +12,7 @@
 | **Yetkilendirme** | PostgreSQL RLS + RBAC Tabloları | Sunucu tarafında zorunlu satır ve işlem bazlı yetkilendirme |
 | **Gerçek Zamanlı Veri** | Supabase Realtime | Uygulama içi bildirim akışı için WebSocket tabanlı canlı güncelleme |
 | **Grafik & Raporlama** | `fl_chart` | Klinik gelir ve tedavi kategorisi istatistik grafikleri |
+| **Yerel Tercihler** | `shared_preferences` | Beni Hatırla seçeneği ve kullanıcı tercihlerinin cihazda saklanması |
 | **Ortam Yönetimi** | `flutter_dotenv` / `--dart-define` | `SUPABASE_URL` ve `SUPABASE_ANON_KEY` bilgilerinin koddan ayrıştırılması |
 
 ---

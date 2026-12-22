@@ -5,8 +5,8 @@
 ### FR-01: Kimlik Doğrulama ve Oturum Yönetimi
 - **FR-01.1:** Yeni hastalar kendi kişisel e-postalarıyla (`gmail.com`, `outlook.com` vb.) sisteme `patient` (Hasta) rolünde kayıt olabilir. Kurumsal uzantılar (`@dr.dentaplan.com`, `@sekreter.dentaplan.com`, `@admin.dentaplan.com`) dışarıdan hasta kaydına kapalıdır.
 - **FR-01.2:** Yeni diş hekimi veya sekreter geldiğinde yalnızca **Klinik Müdürü (`admin`)** yönetim panelinden kurumsal e-posta (`ad.soyad@dr.dentaplan.com` veya `ad.soyad@sekreter.dentaplan.com`) ve ilk şifre ile personel hesabını oluşturup çalışana iletir; işten ayrılan personeli tek tıkla `suspended` (pasif) durumuna alarak girişini ve randevu görünürlüğünü kapatır.
-- **FR-01.3:** Tüm roller tek bir **Giriş Yap** ekranından giriş yapar; uygulama e-posta uzantısından kurumsal rolü görsel olarak tanır ve sunucu tarafında veritabanı rolü + RLS ile doğrulayarak ilgili rolün arayüzünü açar. `suspended` veya `banned` hesapların girişi engellenir.
-- **FR-01.4:** Kullanıcı şifre sıfırlama e-postası isteyebilir ve güvenli çıkış yapabilir.
+- **FR-01.3:** Tüm roller tek bir sade **Giriş Yap** ekranından giriş yapar; uygulama giriş yapıldığında kullanıcının rolünü arka planda veritabanı + RLS üzerinden otomatik tanıyıp ilgili rolün arayüzünü açar. `suspended` veya `banned` hesapların girişi engellenir.
+- **FR-01.4:** Kullanıcı giriş ekranında **Beni Hatırla** seçeneğiyle e-posta ve şifre bilgilerini cihazda saklayabilir, şifre sıfırlama bağlantısı isteyebilir ve güvenli çıkış yapabilir; doğrulama/hata uyarıları doğrudan ekran başlığının hemen altında gösterilir.
 
 ### FR-02: Klinik, Diş Hekimi ve İşlem Kataloğu
 - **FR-02.1:** Tüm roller aktif klinikleri, aktif diş hekimlerini (uzmanlık, klinik, puan filtresiyle) ve tedavi/işlem kataloğunu arayabilir ve inceleyebilir.
