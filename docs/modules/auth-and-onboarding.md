@@ -9,6 +9,7 @@ Bu modül Flutter uygulamasının çekirdek kurulumunu, **Gece & Buz Mavi** tema
   - 4 rolün tamamı (`admin`, `secretary`, `dentist`, `patient`) tek ekrandan giriş yapar; uygulama kullanıcının rolünü arka planda `public.users` + `roles` tablosundan otomatik tanır.
   - Pasife alınmış (`suspended`) veya engellenmiş (`banned`) kullanıcıların oturumu kapatılır ve başlık altında Türkçe uyarı gösterilir.
   - Şifre alanında üstü çizili göz ikonu (`visibility_off`) gizli, açık göz ikonu (`visibility`) görünür durumu temsil eder.
+  - **Beni Hatırla:** İşaretli girişlerde e-posta adresi cihazda (`SharedPreferences`) saklanır ve sonraki açılışta otomatik doldurulur; işaret kaldırıldığında kayıt silinir.
   - **Şifre Sıfırlama Penceresi:** Giriş ekranıyla aynı temada; sağ üstte çarpı (`X`) kapatma butonu, ortada `ToothLogo` + **Şifre Sıfırlama** başlığı, **Kayıtlı E-posta** kutusu, **Bağlantı Gönder** butonu ve başlık altı uyarı kutusu içerir.
 - **S03 — Hasta Kayıt Ekranı (`RegisterScreen`):**
   - Giriş ekranıyla birebir aynı görsel düzende tasarlanmıştır.

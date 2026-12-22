@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/validators.dart';
@@ -17,13 +18,47 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static const _kRememberKey = 'dentaplan_remember_me';
+  static const _kEmailKey = 'dentaplan_remembered_email';
+
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _obscure = true;
+  bool _rememberMe = false;
   bool _isLoading = false;
   String? _alertMessage;
   bool _alertIsSuccess = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberedEmail();
+  }
+
+  Future<void> _loadRememberedEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    final remember = prefs.getBool(_kRememberKey) ?? false;
+    final savedEmail = prefs.getString(_kEmailKey) ?? '';
+    if (!mounted) return;
+    if (remember && savedEmail.isNotEmpty) {
+      setState(() {
+        _rememberMe = true;
+        _emailCtrl.text = savedEmail;
+      });
+    }
+  }
+
+  Future<void> _persistRememberMe() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_rememberMe) {
+      await prefs.setBool(_kRememberKey, true);
+      await prefs.setString(_kEmailKey, _emailCtrl.text.trim());
+    } else {
+      await prefs.setBool(_kRememberKey, false);
+      await prefs.remove(_kEmailKey);
+    }
+  }
 
   @override
   void dispose() {
@@ -42,6 +77,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref
           .read(currentUserProvider.notifier)
           .signIn(_emailCtrl.text, _passwordCtrl.text);
+      await _persistRememberMe();
       if (mounted) context.go('/home');
     } catch (e) {
       if (mounted) {
@@ -271,12 +307,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: _showForgotPasswordDialog,
-                        child: const Text('Şifremi Unuttum'),
-                      ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        InkWell(
+                          onTap: () =>
+                              setState(() => _rememberMe = !_rememberMe),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: Checkbox(
+                                  value: _rememberMe,
+                                  onChanged: (v) => setState(
+                                    () => _rememberMe = v ?? false,
+                                  ),
+                                  activeColor: AppTheme.iceBlue,
+                                  checkColor: AppTheme.deepInk,
+                                  side: const BorderSide(
+                                    color: AppTheme.borderNavy,
+                                    width: 1.5,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Beni Hatırla',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _showForgotPasswordDialog,
+                          child: const Text('Şifremi Unuttum'),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     FilledButton(
