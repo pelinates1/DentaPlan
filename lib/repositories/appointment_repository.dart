@@ -23,6 +23,40 @@ class AppointmentRepository {
     }
   }
 
+  Future<Set<String>> fetchDoctorBusySlots({
+    required String dentistId,
+    required DateTime day,
+  }) async {
+    final dayStart = DateTime(day.year, day.month, day.day);
+    final dayEnd = dayStart.add(const Duration(days: 1));
+    try {
+      final rows = await _service.client.rpc(
+        'get_doctor_booked_slots',
+        params: {
+          'p_dentist_id': dentistId,
+          'p_day_start': dayStart.toUtc().toIso8601String(),
+          'p_day_end': dayEnd.toUtc().toIso8601String(),
+        },
+      );
+      final slots = <String>{};
+      if (rows is List) {
+        for (final row in rows) {
+          final raw = (row as Map<String, dynamic>)['scheduled_at'] as String?;
+          final dt = raw != null ? DateTime.tryParse(raw)?.toLocal() : null;
+          if (dt != null) {
+            final hh = dt.hour.toString().padLeft(2, '0');
+            final mm = dt.minute.toString().padLeft(2, '0');
+            slots.add('$hh:$mm');
+          }
+        }
+      }
+      return slots;
+    } catch (_) {
+      // Fallback safely if RPC is not yet installed on remote Supabase
+      return <String>{};
+    }
+  }
+
   Future<Appointment> fetchAppointmentDetail(String id) async {
     try {
       final data = await _service.client

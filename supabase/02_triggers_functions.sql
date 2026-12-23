@@ -608,3 +608,105 @@ BEGIN
   RETURN v_result;
 END;
 $$;
+
+-- 15. RPC: get_doctor_booked_slots (returns only occupied timestamps for a dentist on a given day, no PII)
+CREATE OR REPLACE FUNCTION public.get_doctor_booked_slots(
+  p_dentist_id UUID,
+  p_day_start TIMESTAMPTZ,
+  p_day_end TIMESTAMPTZ
+)
+RETURNS TABLE(scheduled_at TIMESTAMPTZ)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT a.scheduled_at
+  FROM public.appointments a
+  WHERE a.dentist_id = p_dentist_id
+    AND a.status IN ('requested', 'confirmed')
+    AND a.scheduled_at >= p_day_start
+    AND a.scheduled_at < p_day_end;
+$$;
+
+-- 16. Trigger: prevent double-booking same doctor/hour, same patient/hour, and same-day same-department
+CREATE OR REPLACE FUNCTION public.trg_check_appointment_conflicts()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_new_specialty TEXT;
+  v_new_day DATE;
+BEGIN
+  IF NEW.status NOT IN ('requested', 'confirmed') THEN
+    RETURN NEW;
+  END IF;
+
+  v_new_day := (NEW.scheduled_at AT TIME ZONE 'Europe/Istanbul')::date;
+
+  -- Rule 1: Same doctor cannot be booked twice at the same timestamp
+  IF EXISTS (
+    SELECT 1
+    FROM public.appointments a
+    WHERE a.id <> COALESCE(NEW.id, '00000000-0000-0000-0000-000000000000'::uuid)
+      AND a.dentist_id = NEW.dentist_id
+      AND a.status IN ('requested', 'confirmed')
+      AND a.scheduled_at = NEW.scheduled_at
+  ) THEN
+    RAISE EXCEPTION 'Seçilen hekim için bu tarih ve saatte zaten bir randevu bulunuyor.';
+  END IF;
+
+  -- Rule 2: Same patient cannot have two active appointments at the same timestamp
+  IF EXISTS (
+    SELECT 1
+    FROM public.appointments a
+    WHERE a.id <> COALESCE(NEW.id, '00000000-0000-0000-0000-000000000000'::uuid)
+      AND a.patient_id = NEW.patient_id
+      AND a.status IN ('requested', 'confirmed')
+      AND a.scheduled_at = NEW.scheduled_at
+  ) THEN
+    RAISE EXCEPTION 'Bu tarih ve saatte zaten başka bir aktif randevunuz bulunuyor.';
+  END IF;
+
+  -- Rule 3: Same patient cannot book the same doctor twice on the same day
+  IF EXISTS (
+    SELECT 1
+    FROM public.appointments a
+    WHERE a.id <> COALESCE(NEW.id, '00000000-0000-0000-0000-000000000000'::uuid)
+      AND a.patient_id = NEW.patient_id
+      AND a.dentist_id = NEW.dentist_id
+      AND a.status IN ('requested', 'confirmed')
+      AND (a.scheduled_at AT TIME ZONE 'Europe/Istanbul')::date = v_new_day
+  ) THEN
+    RAISE EXCEPTION 'Aynı gün içinde aynı hekimden birden fazla randevu alınamaz.';
+  END IF;
+
+  -- Rule 4: Same patient cannot book the same department/specialty twice on the same day
+  SELECT dp.specialty INTO v_new_specialty
+  FROM public.dentist_profiles dp
+  WHERE dp.user_id = NEW.dentist_id;
+
+  IF v_new_specialty IS NOT NULL AND EXISTS (
+    SELECT 1
+    FROM public.appointments a
+    JOIN public.dentist_profiles dp ON dp.user_id = a.dentist_id
+    WHERE a.id <> COALESCE(NEW.id, '00000000-0000-0000-0000-000000000000'::uuid)
+      AND a.patient_id = NEW.patient_id
+      AND a.status IN ('requested', 'confirmed')
+      AND (a.scheduled_at AT TIME ZONE 'Europe/Istanbul')::date = v_new_day
+      AND dp.specialty = v_new_specialty
+  ) THEN
+    RAISE EXCEPTION 'Aynı gün içinde aynı bölümden birden fazla randevu alınamaz.';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_appointments_conflict_guard ON public.appointments;
+CREATE TRIGGER trg_appointments_conflict_guard
+  BEFORE INSERT OR UPDATE OF dentist_id, patient_id, scheduled_at, status
+  ON public.appointments
+  FOR EACH ROW
+  EXECUTE FUNCTION public.trg_check_appointment_conflicts();

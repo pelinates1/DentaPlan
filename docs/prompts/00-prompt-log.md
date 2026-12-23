@@ -16,3 +16,4 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-04** | `04-hasta-kayit-ekrani.md` | Hasta Kayıt Ekranı (S03), Canlı Şifre Kuralları ve Çift Kayıt Kontrolü | Tamamlandı |
 | **P-05** | `05-beni-hatirla.md` | Giriş Ekranına Beni Hatırla (E-posta ve Şifre Hatırlama) Özelliği | Tamamlandı |
 | **P-06** | `06-hasta-ana-sayfa-ve-alt-bar.md` | Hasta Ana Sayfası (S04), Biletli Bugünkü Randevular, 3 Eşit Kart ve Cam Alt Bar | Tamamlandı |
+| **P-07** | `07-hasta-randevu-alma-ekrani.md` | Hasta Randevu Al Ekranı (S08), Aşamalı Seçim ve Çakışma Korumaları (UI + SQL) | Tamamlandı |

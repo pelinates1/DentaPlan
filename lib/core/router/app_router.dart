@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/user_models.dart';
 import '../../providers/app_providers.dart';
+import '../../screens/appointments/book_appointment_screen.dart';
 import '../../screens/auth/login_screen.dart';
 import '../../screens/auth/register_screen.dart';
 import '../../screens/auth/splash_screen.dart';
@@ -95,9 +96,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/appointments',
-            builder: (_, _) => const _UpcomingModuleScreen(
-              title: 'Randevular',
-              icon: Icons.calendar_month_rounded,
+            builder: (_, state) => BookAppointmentScreen(
+              initialClinicId: state.uri.queryParameters['clinicId'],
+              initialDentistId: state.uri.queryParameters['dentistId'],
             ),
           ),
           GoRoute(
@@ -142,6 +143,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           title: 'Bildirimler',
           icon: Icons.notifications_outlined,
           showBack: true,
+        ),
+      ),
+      GoRoute(
+        path: '/appointments/new',
+        builder: (_, state) => BookAppointmentScreen(
+          initialClinicId: state.uri.queryParameters['clinicId'],
+          initialDentistId: state.uri.queryParameters['dentistId'],
         ),
       ),
       GoRoute(
