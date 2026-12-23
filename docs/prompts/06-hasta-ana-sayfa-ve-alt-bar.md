@@ -9,5 +9,5 @@ Hemen altında o gün için planlanmış ve saati geçmemiş randevuları en erk
 
 Altında eşit boyutlu 3 kart yan yana (mobilde uyumlu dizilimde) dursun: dairesel ilerleme halkalı Aktif Tedavi kartı, Kalan Ödeme / Ödenen tutar kartı ve Diş Şemam (sağlıklı diş sayısı) kartı. Doktorun girdiği son seans bakım notu varsa bunların altında ince bir bilgi şeridi olarak görünsün; hastanın sonraki randevusu varsa o randevuya kadar, yoksa geçerlilik süresi dolana kadar (kalan süre etiketiyle) kalıp sonra Ana Sayfa'dan otomatik kalksın.
 
-En alttaki navigasyon barı üst köşeleri geniş yuvarlatılmış, ince buz mavisi çerçeveli cam görünümünde olsun ve Ana Sayfa tam ortada (Keşfet, Randevular, Ana Sayfa, Tedaviler, Profil) dursun. Seçili olan veya fareyle üstüne gelinen sekmenin tepesinde kobalt-buz mavisi ışık çizgisi ve aşağı doğru yumuşak mavi spot parıltısı yansın.
+En alttaki navigasyon barı üst köşeleri geniş yuvarlatılmış, ince buz mavisi çerçeveli cam görünümünde olsun ve Ana Sayfa tam ortada (Keşfet, Randevu Al, Ana Sayfa, Tedaviler, Profil) dursun. Seçili olan veya fareyle üstüne gelinen sekmenin tepesinde kobalt-buz mavisi ışık çizgisi ve aşağı doğru yumuşak mavi spot parıltısı yansın.
 ```

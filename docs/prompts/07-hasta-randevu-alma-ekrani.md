@@ -1,7 +1,7 @@
 # Prompt 07 – Hasta Randevu Alma Ekranı
 
 ```text
-Şimdi Hasta için Randevular sekmesindeki Randevu Al ekranını yapalım. Bu ekran doğrudan yeni randevu oluşturmaya odaklı, sade ve Gece & Buz Mavi temasına tam uyumlu olsun; Web'de geniş ekrana ferahça yayılsın, Mobilde de tek sütun olarak rahat kullanılsın.
+Şimdi Hasta için Randevu Al sekmesindeki ekranı yapalım. Bu ekran doğrudan yeni randevu oluşturmaya odaklı, sade ve Gece & Buz Mavi temasına tam uyumlu olsun; Web'de geniş ekrana ferahça yayılsın, Mobilde de tek sütun olarak rahat kullanılsın.
 
 Üstte yine solda diş logosu ve DentaPlan, sağda sadece Bildirimler ikonu bulunsun. Sayfa başlığı "Randevu Al" olsun; hata veya başarı mesajları da başlığın hemen altında yeni bir işlem yapılınca otomatik kaybolan uyarı şeridi şeklinde çıksın.
 

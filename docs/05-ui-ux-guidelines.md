@@ -35,9 +35,9 @@
 
 Hem Mobil hem Web ekranlarında en altta, üst köşeleri geniş yuvarlatılmış (`26px`) cam görünümlü alt navigasyon barı yer alır. **Ana Sayfa** her rolde tam ortada (3. sırada) konumlanır; aktif ve üzerine gelinen sekme kobalt-buz mavisi üst ışık çizgisi ve spot parıltısı ile vurgulanır:
 
-| Rol | Ana Sekmeler (Ana Sayfa Ortada) | Üst Bar / Hızlı Erişim |
+| Rol | Ana Sekmeler (Ana Sayfa Ortada) | Bildirimler & Ekran İçi Erişim |
 |---|---|---|
-| **`patient`** | Keşfet • Randevular • **Ana Sayfa** • Tedaviler • Profil | Bildirimler, Diş Şemam, Ödemelerim, Ayarlar |
+| **`patient`** | Keşfet • Randevu Al • **Ana Sayfa** • Tedaviler • Profil | Üst bar: Bildirimler · Kart/Profil içi: Diş Şemam, Ödemelerim, Ayarlar |
 | **`dentist`** | Keşfet • Randevular • **Ana Sayfa** • Tedaviler • Profil | Bildirimler, Yeni Tedavi Planı, Hasta Diş Şeması, Ayarlar |
 | **`secretary`** | Randevular • Ödemeler • **Ana Sayfa** • Raporlar • Profil | Bildirimler, Tedaviler, Klinikler, Ayarlar |
 | **`admin`** | Yönetim • Raporlar • **Ana Sayfa** • Randevular • Profil | Bildirimler, Personel Ekle, Ödemeler, Ayarlar |

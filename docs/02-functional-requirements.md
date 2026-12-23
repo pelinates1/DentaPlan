@@ -25,7 +25,7 @@
 - **FR-04.4:** Diş hekimi her işlem kalemini `completed` işaretlediğinde planın ilerleme yüzdesi otomatik güncellenir; tüm kalemler bittiğinde plan `completed` olur ve ilgili diş kaydı (`tooth_records`) güncellenir.
 
 ### FR-05: Randevu ve Seans Yönetimi
-- **FR-05.1:** Hasta uygun klinik, aktif diş hekimi, tarih/saat ve opsiyonel tedavi planı seçerek randevu talebi (`requested`) oluşturabilir.
+- **FR-05.1:** Hasta **Randevu Al** ekranında aşamalı olarak **Hastane / Klinik → Bölüm → Doktor → Gün → Saat** seçimiyle randevu talebi (`requested`) oluşturabilir. Aynı gün içinde aynı doktora veya aynı bölüme ikinci aktif randevu, hastanın aynı saatteki çakışan randevusu ve başka hastanın aldığı doktor saati hem arayüzde hem veritabanında engellenir.
 - **FR-05.2:** Diş hekimi, sekreter veya klinik müdürü randevuyu `confirmed` (Onayla), `completed` (Tamamla), `cancelled` veya `no_show` durumuna güncelleyebilir; hasta yaklaşan randevusunu iptal edebilir.
 - **FR-05.3:** Seans sırasında/sonrasında diş hekimi `session_notes` kaydıyla klinik notu, reçete özeti ve **İşlem Sonrası Bakım Talimatı** (ör. "2 saat yemek yemeyiniz") ekler; hasta bu talimatı randevu detayında görür.
 
@@ -53,8 +53,8 @@
 | **S04** | Ana Sayfa (Rol Bazlı Dashboard) | `/home` | Tümü (4 Rol) |
 | **S05** | Klinikler, Hekimler & İşlemler | `/explore` | Tümü (4 Rol) |
 | **S06** | Diş Hekimi Detay & Yorumlar | `/dentists/:id` | Tümü (4 Rol) |
-| **S07** | Randevularım | `/appointments` | Tümü (4 Rol) |
-| **S08** | Yeni Randevu Al | `/appointments/new` | Tümü (4 Rol) |
+| **S07** | Randevu Listesi (Personel) | `/appointments` | `dentist`, `secretary`, `admin` |
+| **S08** | Randevu Al | `/appointments` (Hasta) / `/appointments/new` | Tümü (4 Rol) |
 | **S09** | Randevu & Seans Detayı | `/appointments/:id` | İlgili Hasta/Hekim, `secretary`, `admin` |
 | **S10** | Tedavi Planları Listesi | `/treatments` | Tümü (4 Rol) |
 | **S11** | Tedavi Planı Detayı | `/treatments/:id` | İlgili Hasta/Hekim, `secretary`, `admin` |

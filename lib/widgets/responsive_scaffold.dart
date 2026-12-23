@@ -143,7 +143,7 @@ class ResponsiveScaffold extends ConsumerWidget {
             route: '/explore',
           ),
           _NavItem(
-            label: 'Randevular',
+            label: 'Randevu Al',
             icon: Icons.calendar_month_outlined,
             selectedIcon: Icons.calendar_month_rounded,
             route: '/appointments',

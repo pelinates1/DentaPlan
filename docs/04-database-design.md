@@ -101,3 +101,5 @@ erDiagram
 6. **`complete_treatment_item(p_item_id, p_tooth_status)` (RPC):** Hekim işlem kalemini tamamlar, bağlı dişin odontogram kaydını günceller, tüm kalemler bittiyse planı `completed` yapar ve hastaya bildirim gönderir.
 7. **`record_installment_payment(p_installment_id, p_method)` (RPC):** Sekreter veya Klinik Müdürü taksit tahsilatı kaydedip hastanın borcundan düşer; `payment_plans.paid_amount` ve `status` atomik güncellenir, `audit_logs` ve bildirim oluşur.
 8. **`admin_assign_staff_profile` / `admin_update_user_role` / `admin_update_user_status` / `get_clinic_analytics` (RPC):** Yalnızca yetkili rollerin çağırabildiği güvenli sunucu fonksiyonlarıdır.
+9. **`get_doctor_booked_slots(p_dentist_id, p_day_start, p_day_end)` (RPC):** Seçilen hekimin o günkü dolu saatlerini hasta kişisel verisi paylaşmadan güvenli biçimde döndürür.
+10. **`trg_check_appointment_conflicts` (Trigger):** Aynı doktorun aynı saatine çift kayıt, hastanın aynı saatte çakışan randevu alması ve hastanın aynı gün içinde aynı doktora veya aynı bölüme ikinci aktif randevu oluşturmasını veritabanı düzeyinde engeller.

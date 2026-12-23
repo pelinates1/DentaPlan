@@ -678,7 +678,7 @@ class _PatientHomeBodyState extends ConsumerState<_PatientHomeBody> {
                                         Text(
                                           hasFutureNext
                                               ? 'En yakın randevunuz: ${DateFormat('d MMMM • HH:mm', 'tr_TR').format(futureNext.scheduledAt.toLocal())}'
-                                              : 'Randevular sekmesinden kolayca yeni randevu oluşturabilirsiniz.',
+                                              : 'Randevu Al sekmesinden kolayca yeni randevu oluşturabilirsiniz.',
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                             color: isDark

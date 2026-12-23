@@ -120,7 +120,7 @@ class CategoryStat extends Equatable {
   const CategoryStat({
     required this.categoryName,
     required this.itemCount,
-    this.colorHex = '#0F766E',
+    this.colorHex = '#0EA5E9',
   });
 
   final String categoryName;
@@ -131,7 +131,7 @@ class CategoryStat extends Equatable {
     return CategoryStat(
       categoryName: json['category_name'] as String? ?? '',
       itemCount: (json['item_count'] as num?)?.toInt() ?? 0,
-      colorHex: json['color_hex'] as String? ?? '#0F766E',
+      colorHex: json['color_hex'] as String? ?? '#0EA5E9',
     );
   }
 

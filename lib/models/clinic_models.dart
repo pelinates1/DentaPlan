@@ -44,7 +44,7 @@ class TreatmentCategory extends Equatable {
     required this.name,
     required this.slug,
     this.iconName = 'medical_services',
-    this.colorHex = '#0F766E',
+    this.colorHex = '#0EA5E9',
     this.isActive = true,
   });
 
@@ -61,7 +61,7 @@ class TreatmentCategory extends Equatable {
       name: json['name'] as String? ?? '',
       slug: json['slug'] as String? ?? '',
       iconName: json['icon_name'] as String? ?? 'medical_services',
-      colorHex: json['color_hex'] as String? ?? '#0F766E',
+      colorHex: json['color_hex'] as String? ?? '#0EA5E9',
       isActive: json['is_active'] as bool? ?? true,
     );
   }

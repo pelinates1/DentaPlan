@@ -52,7 +52,7 @@ Diş tedavileri genellikle tek bir muayenede bitmeyen; kanal tedavisi, dolgu, pr
 ### Kapsam Dahilinde
 - Tek giriş ekranından tüm rollerin arka planda otomatik rol tanıma ile girişi, Beni Hatırla desteği, yalnızca hastalar için kayıt ekranı ve güvenli oturum yönetimi
 - Klinik Müdürü panelinden yeni doktor/sekreter kurumsal hesabı açma ve ayrılan personeli pasife alma
-- 4 rol destekli dinamik alt/yan navigasyon ve route guard koruması
+- 4 rol destekli dinamik cam alt navigasyon (Ana Sayfa ortada) ve route guard koruması
 - Klinik, diş hekimi ve işlem kataloğu arama & filtreleme
 - İnteraktif 32 dişlik **FDI Diş Şeması (Odontogram)**
 - Çok aşamalı tedavi planı oluşturma, hasta onayı, seans kalem tamamlama ve otomatik ilerleme takibi

@@ -20,5 +20,5 @@ Bu modül, uygulamanın tüm ana sekmelerini barındıran ortak alt navigasyon k
 
 ## 3. Alt Navigasyon Barı (`ResponsiveScaffold`)
 - Hem Web hem Mobil ekranlarda en altta yer alan, üst köşeleri geniş yuvarlatılmış (`26px`) cam görünümlü alt bar kullanılır.
-- **Ana Sayfa** her rolde tam ortada (3. sekme) konumlanır (Hasta: `Keşfet • Randevular • Ana Sayfa • Tedaviler • Profil`).
+- **Ana Sayfa** her rolde tam ortada (3. sekme) konumlanır (Hasta: `Keşfet • Randevu Al • Ana Sayfa • Tedaviler • Profil`).
 - Aktif sekme ve fareyle üzerine gelinen sekme, üst kenardaki kobalt-buz mavisi ışık çizgisi ve aşağı süzülen mavi spot parıltısı ile vurgulanır.
