@@ -61,14 +61,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Future<void> _persistRememberMe() async {
+  Future<void> _persistRememberMe({
+    required String email,
+    required String password,
+    required bool remember,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    if (_rememberMe) {
+    if (remember) {
       await prefs.setBool(_kRememberKey, true);
-      await prefs.setString(_kEmailKey, _emailCtrl.text.trim());
+      await prefs.setString(_kEmailKey, email);
       await prefs.setString(
         _kSecretKey,
-        base64Encode(utf8.encode(_passwordCtrl.text)),
+        base64Encode(utf8.encode(password)),
       );
     } else {
       await prefs.setBool(_kRememberKey, false);
@@ -86,15 +90,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    final email = _emailCtrl.text.trim();
+    final password = _passwordCtrl.text;
+    final remember = _rememberMe;
+
     setState(() {
       _isLoading = true;
       _alertMessage = null;
     });
     try {
-      await ref
-          .read(currentUserProvider.notifier)
-          .signIn(_emailCtrl.text, _passwordCtrl.text);
-      await _persistRememberMe();
+      await ref.read(currentUserProvider.notifier).signIn(email, password);
+      await _persistRememberMe(
+        email: email,
+        password: password,
+        remember: remember,
+      );
       if (mounted) context.go('/home');
     } catch (e) {
       if (mounted) {
