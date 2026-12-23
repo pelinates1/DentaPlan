@@ -31,16 +31,16 @@
 
 ---
 
-## 2. Rol Bazlı Dinamik Navigasyon
+## 2. Rol Bazlı Alt Navigasyon
 
-`< 680dp` ekranlarda alt `NavigationBar`, `>= 680dp` ekranlarda yan `NavigationRail` otomatik olarak devreye girer:
+Hem Mobil hem Web ekranlarında en altta, üst köşeleri geniş yuvarlatılmış (`26px`) cam görünümlü alt navigasyon barı yer alır. **Ana Sayfa** her rolde tam ortada (3. sırada) konumlanır; aktif ve üzerine gelinen sekme kobalt-buz mavisi üst ışık çizgisi ve spot parıltısı ile vurgulanır:
 
-| Rol | Ana Sekmeler | AppBar / Hızlı Erişim |
+| Rol | Ana Sekmeler (Ana Sayfa Ortada) | Üst Bar / Hızlı Erişim |
 |---|---|---|
-| **`patient`** | Ana Sayfa • Keşfet • Randevular • Tedaviler • Profil | Diş Şemam, Ödemelerim, Bildirimler, Ayarlar |
-| **`dentist`** | Ana Sayfa • Randevular • Tedaviler • Keşfet • Profil | Yeni Tedavi Planı, Hasta Diş Şeması, Bildirimler, Ayarlar |
-| **`secretary`** | Ana Sayfa • Randevular • Ödemeler • Raporlar • Profil | Tedaviler, Klinikler, Bildirimler, Ayarlar |
-| **`admin`** | Ana Sayfa • Yönetim • Raporlar • Randevular • Profil | Personel Ekle, Ödemeler, Tedaviler, Bildirimler, Ayarlar |
+| **`patient`** | Keşfet • Randevular • **Ana Sayfa** • Tedaviler • Profil | Bildirimler, Diş Şemam, Ödemelerim, Ayarlar |
+| **`dentist`** | Keşfet • Randevular • **Ana Sayfa** • Tedaviler • Profil | Bildirimler, Yeni Tedavi Planı, Hasta Diş Şeması, Ayarlar |
+| **`secretary`** | Randevular • Ödemeler • **Ana Sayfa** • Raporlar • Profil | Bildirimler, Tedaviler, Klinikler, Ayarlar |
+| **`admin`** | Yönetim • Raporlar • **Ana Sayfa** • Randevular • Profil | Bildirimler, Personel Ekle, Ödemeler, Ayarlar |
 
 ---
 

@@ -2,16 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/config/supabase_config.dart';
 import '../models/models.dart';
+import '../repositories/appointment_repository.dart';
 import '../repositories/auth_repository.dart';
+import '../repositories/clinic_repository.dart';
+import '../repositories/communication_repository.dart';
+import '../repositories/payment_repository.dart';
+import '../repositories/treatment_repository.dart';
 import '../services/supabase_service.dart';
 
-// --- Core Service & Auth Repository ---
+// --- Core Service & Repositories ---
 final supabaseServiceProvider = Provider<SupabaseService>((ref) {
   return const SupabaseService();
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(ref.watch(supabaseServiceProvider));
+});
+
+final clinicRepositoryProvider = Provider<ClinicRepository>((ref) {
+  return ClinicRepository(ref.watch(supabaseServiceProvider));
+});
+
+final treatmentRepositoryProvider = Provider<TreatmentRepository>((ref) {
+  return TreatmentRepository(ref.watch(supabaseServiceProvider));
+});
+
+final appointmentRepositoryProvider = Provider<AppointmentRepository>((ref) {
+  return AppointmentRepository(ref.watch(supabaseServiceProvider));
+});
+
+final paymentRepositoryProvider = Provider<PaymentRepository>((ref) {
+  return PaymentRepository(ref.watch(supabaseServiceProvider));
+});
+
+final communicationRepositoryProvider = Provider<CommunicationRepository>((ref) {
+  return CommunicationRepository(ref.watch(supabaseServiceProvider));
 });
 
 // --- Theme (Default: Gece & Buz Mavi Dark Theme) ---
@@ -77,3 +102,81 @@ final currentUserProvider =
     AsyncNotifierProvider<CurrentUserNotifier, UserProfile?>(
   CurrentUserNotifier.new,
 );
+
+// --- Clinics, Dentists, Catalog ---
+final clinicsProvider = FutureProvider<List<Clinic>>((ref) {
+  return ref.watch(clinicRepositoryProvider).fetchClinics();
+});
+
+final dentistsProvider = FutureProvider<List<DentistProfile>>((ref) {
+  return ref.watch(clinicRepositoryProvider).fetchDentists();
+});
+
+final dentistDetailProvider =
+    FutureProvider.family<DentistProfile, String>((ref, dentistId) {
+  return ref.watch(clinicRepositoryProvider).fetchDentistById(dentistId);
+});
+
+final categoriesProvider = FutureProvider<List<TreatmentCategory>>((ref) {
+  return ref.watch(clinicRepositoryProvider).fetchCategories();
+});
+
+final proceduresProvider = FutureProvider<List<DentalProcedure>>((ref) {
+  return ref.watch(clinicRepositoryProvider).fetchProcedures();
+});
+
+// --- Medical Profile & Odontogram ---
+final patientMedicalProfileProvider =
+    FutureProvider.family<PatientMedicalProfile?, String>((ref, userId) {
+  return ref.watch(authRepositoryProvider).fetchPatientMedicalProfile(userId);
+});
+
+final toothChartProvider =
+    FutureProvider.family<Map<int, ToothRecord>, String>((ref, patientId) {
+  return ref.watch(treatmentRepositoryProvider).fetchToothChart(patientId);
+});
+
+// --- Treatments ---
+final treatmentPlansProvider = FutureProvider<List<TreatmentPlan>>((ref) {
+  return ref.watch(treatmentRepositoryProvider).fetchTreatmentPlans();
+});
+
+final treatmentPlanDetailProvider =
+    FutureProvider.family<TreatmentPlan, String>((ref, planId) {
+  return ref.watch(treatmentRepositoryProvider).fetchTreatmentPlanDetail(planId);
+});
+
+// --- Appointments & Session Notes ---
+final appointmentsProvider = FutureProvider<List<Appointment>>((ref) {
+  return ref.watch(appointmentRepositoryProvider).fetchAppointments();
+});
+
+final appointmentDetailProvider =
+    FutureProvider.family<Appointment, String>((ref, id) {
+  return ref.watch(appointmentRepositoryProvider).fetchAppointmentDetail(id);
+});
+
+final sessionNotesProvider =
+    FutureProvider.family<List<SessionNote>, String>((ref, appointmentId) {
+  return ref.watch(appointmentRepositoryProvider).fetchSessionNotes(appointmentId);
+});
+
+// --- Payments ---
+final paymentPlansProvider = FutureProvider<List<PaymentPlan>>((ref) {
+  return ref.watch(paymentRepositoryProvider).fetchPaymentPlans();
+});
+
+// --- Realtime Notifications ---
+final notificationsStreamProvider =
+    StreamProvider<List<AppNotification>>((ref) {
+  final user = ref.watch(currentUserProvider).valueOrNull;
+  if (user == null || !SupabaseConfig.isConfigured) {
+    return const Stream.empty();
+  }
+  return ref.watch(communicationRepositoryProvider).watchNotifications(user.id);
+});
+
+final unreadNotificationsCountProvider = Provider<int>((ref) {
+  final items = ref.watch(notificationsStreamProvider).valueOrNull ?? const [];
+  return items.where((n) => !n.isRead).length;
+});
