@@ -24,3 +24,4 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-12** | `12-bildirimler-ekrani.md` | Bildirimler Ekranı (S15), Tarih Gruplu Canlı Akış, Kayda Yönlendirme ve 4 Otomatik Tetikleyici | Tamamlandı |
 | **P-13** | `13-bildirim-dokumani-ve-testler.md` | Bildirim Modülü Dokümantasyonu ve 20 Adet Unit + Widget Otomatik Test Paketi | Tamamlandı |
 | **P-14** | `14-dis-hekimi-ana-sayfa.md` | Diş Hekimi Ana Sayfası, 3 Sekmeli Alt Bar, Üst Bar Çıkışı ve Seans Tamamlama Senkronu | Tamamlandı |
+| **P-15** | `15-dis-hekimi-randevular-takvimi.md` | Diş Hekimi Takvimli ve Saat Bazlı Randevular (Önceki / Bugün / İleri Tarih, Not ve tr_TR Yerelleştirme) | Tamamlandı |
