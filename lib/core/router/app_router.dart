@@ -9,10 +9,10 @@ import '../../screens/auth/register_screen.dart';
 import '../../screens/auth/splash_screen.dart';
 import '../../screens/dashboard/dashboard_screen.dart';
 import '../../screens/explore/explore_screen.dart';
+import '../../screens/profile/profile_screen.dart';
 import '../../screens/treatments/tooth_chart_screen.dart';
 import '../../screens/treatments/treatment_plans_screen.dart';
 import '../../widgets/responsive_scaffold.dart';
-import '../../widgets/role_badge.dart';
 import '../constants/rbac_constants.dart';
 
 /// Pure, testable route authorization helper used by GoRouter.
@@ -52,13 +52,24 @@ class RouteGuardHelper {
   }
 }
 
+class _RouterRefreshListenable extends ChangeNotifier {
+  void trigger() => notifyListeners();
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final userAsync = ref.watch(currentUserProvider);
+  final refreshListenable = _RouterRefreshListenable();
+  ref.listen<AsyncValue<UserProfile?>>(
+    currentUserProvider,
+    (_, _) => refreshListenable.trigger(),
+  );
+  ref.onDispose(refreshListenable.dispose);
 
   return GoRouter(
     initialLocation: '/splash',
+    refreshListenable: refreshListenable,
     redirect: (context, state) {
-      if (userAsync.isLoading) return null;
+      final userAsync = ref.read(currentUserProvider);
+      if (userAsync.isLoading && !userAsync.hasValue) return null;
       return RouteGuardHelper.evaluateRedirect(
         location: state.matchedLocation,
         user: userAsync.valueOrNull,
@@ -128,7 +139,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/profile',
-            builder: (_, _) => const _ProfileQuickView(),
+            builder: (_, _) => const ProfileScreen(),
           ),
         ],
       ),
@@ -215,67 +226,6 @@ class _UpcomingModuleScreen extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileQuickView extends ConsumerWidget {
-  const _ProfileQuickView();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserProvider).valueOrNull;
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (user != null) ...[
-                  Text(
-                    user.fullName,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    user.email,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Center(
-                    child: RoleBadge(
-                      roleCode: user.roleCode,
-                      roleName: user.roleName,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                ],
-                FilledButton.icon(
-                  onPressed: () async {
-                    await ref.read(currentUserProvider.notifier).signOut();
-                    if (context.mounted) context.go('/login');
-                  },
-                  icon: const Icon(Icons.logout_rounded),
-                  label: const Text('Çıkış Yap'),
-                ),
-              ],
-            ),
           ),
         ),
       ),

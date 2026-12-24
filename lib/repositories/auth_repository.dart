@@ -75,6 +75,34 @@ class AuthRepository {
     }
   }
 
+  /// Sends Supabase's built-in 6-digit reauthentication verification code
+  /// to the signed-in user's real email (works with default templates, no SMTP needed).
+  Future<void> sendPasswordChangeCode() async {
+    try {
+      await _service.auth.reauthenticate();
+    } catch (e) {
+      throw ErrorMapper.from(e);
+    }
+  }
+
+  /// Verifies the 6-digit reauthentication code (nonce) from the user's email
+  /// and updates the account password in Supabase Auth.
+  Future<void> updatePasswordWithCode({
+    required String code,
+    required String newPassword,
+  }) async {
+    try {
+      await _service.auth.updateUser(
+        UserAttributes(
+          password: newPassword,
+          nonce: code.trim(),
+        ),
+      );
+    } catch (e) {
+      throw ErrorMapper.from(e);
+    }
+  }
+
   Future<void> signOut() async {
     try {
       await _service.auth.signOut();
@@ -110,6 +138,18 @@ class AuthRepository {
       await _service.client.from('users').update({
         'full_name': fullName.trim(),
         'phone': phone.trim(),
+      }).eq('id', uid);
+    } catch (e) {
+      throw ErrorMapper.from(e);
+    }
+  }
+
+  Future<void> updateMyAvatar(String avatarUrl) async {
+    final uid = _service.currentAuthUser?.id;
+    if (uid == null) throw const AuthAppException('Oturum açık değil.');
+    try {
+      await _service.client.from('users').update({
+        'avatar_url': avatarUrl,
       }).eq('id', uid);
     } catch (e) {
       throw ErrorMapper.from(e);

@@ -37,7 +37,7 @@ Hem Mobil hem Web ekranlarında en altta, üst köşeleri geniş yuvarlatılmı�
 
 | Rol | Ana Sekmeler (Ana Sayfa Ortada) | Bildirimler & Ekran İçi Erişim |
 |---|---|---|
-| **`patient`** | Keşfet • Randevu Al • **Ana Sayfa** • Tedaviler • Profil | Üst bar: Bildirimler · Kart/Profil içi: Diş Şemam, Ödemelerim, Ayarlar |
+| **`patient`** | Keşfet • Randevu Al • **Ana Sayfa** • Tedaviler • Profil | Üst bar: Ay/Güneş Tema + Bildirimler · Kart/Profil içi: Diş Şemam, Ödemelerim, Randevularım |
 | **`dentist`** | Keşfet • Randevular • **Ana Sayfa** • Tedaviler • Profil | Bildirimler, Yeni Tedavi Planı, Hasta Diş Şeması, Ayarlar |
 | **`secretary`** | Randevular • Ödemeler • **Ana Sayfa** • Raporlar • Profil | Bildirimler, Tedaviler, Klinikler, Ayarlar |
 | **`admin`** | Yönetim • Raporlar • **Ana Sayfa** • Randevular • Profil | Bildirimler, Personel Ekle, Ödemeler, Ayarlar |

@@ -8,9 +8,9 @@ import '../../core/utils/formatters.dart';
 import '../../models/models.dart';
 import '../../providers/app_providers.dart';
 import '../../widgets/auth_alert_banner.dart';
+import '../../widgets/denta_app_bar.dart';
 import '../../widgets/role_badge.dart';
 import '../../widgets/status_badge.dart';
-import '../../widgets/tooth_logo.dart';
 
 /// S04 — Role-Aware Home Dashboard (Halkalı & Biletli Web + Mobile)
 class DashboardScreen extends ConsumerWidget {
@@ -23,8 +23,6 @@ class DashboardScreen extends ConsumerWidget {
     final appointmentsAsync = ref.watch(appointmentsProvider);
     final plansAsync = ref.watch(treatmentPlansProvider);
     final paymentsAsync = ref.watch(paymentPlansProvider);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     final appointments = appointmentsAsync.valueOrNull ?? const <Appointment>[];
     final plans = plansAsync.valueOrNull ?? const <TreatmentPlan>[];
@@ -54,80 +52,7 @@ class DashboardScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF111E36) : Colors.white,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: isDark
-                ? AppTheme.skyAccent.withValues(alpha: 0.28)
-                : const Color(0xFFE2E8F0),
-          ),
-        ),
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ToothLogo(size: 30),
-            SizedBox(width: 10),
-            Text('DentaPlan'),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => context.push('/notifications'),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF16294A)
-                      : const Color(0xFFE0F2FE),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppTheme.skyAccent.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      size: 21,
-                      color: isDark
-                          ? AppTheme.skyLight
-                          : const Color(0xFF0284C7),
-                    ),
-                    if (unreadCount > 0)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Container(
-                          width: 9,
-                          height: 9,
-                          decoration: BoxDecoration(
-                            color: AppTheme.skyAccent,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    AppTheme.skyAccent.withValues(alpha: 0.8),
-                                blurRadius: 6,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: const DentaAppBar(automaticallyImplyLeading: false),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(appointmentsProvider);

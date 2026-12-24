@@ -74,6 +74,26 @@ class ErrorMapper {
           cause: error,
         );
       }
+      if (msg.contains('same_password') ||
+          msg.contains('different from the old password') ||
+          msg.contains('same password')) {
+        return AuthAppException(
+          'Yeni şifre eski şifrenizle aynı olamaz. Lütfen farklı bir şifre girin.',
+          code: error.statusCode,
+          cause: error,
+        );
+      }
+      if (msg.contains('nonce') ||
+          msg.contains('reauthentication') ||
+          msg.contains('otp') ||
+          msg.contains('token has expired') ||
+          msg.contains('invalid token')) {
+        return AuthAppException(
+          'Doğrulama kodu geçersiz veya süresi dolmuş. Lütfen yeni kod isteyip tekrar deneyin.',
+          code: error.statusCode,
+          cause: error,
+        );
+      }
       if (msg.contains('email not confirmed')) {
         return AuthAppException(
           'Lütfen e-posta adresinize gönderilen doğrulama bağlantısını onaylayın.',

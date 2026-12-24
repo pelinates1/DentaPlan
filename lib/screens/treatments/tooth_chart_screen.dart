@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/app_theme.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/denta_app_bar.dart';
 import '../../widgets/odontogram_widget.dart';
 
 /// S13 — Standalone FDI Tooth Chart Screen (pushed from Home's Diş Şemam card)
@@ -13,24 +13,11 @@ class ToothChartScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final chartAsync = ref.watch(toothChartProvider(patientId));
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.sizeOf(context).width;
     final hPad = width >= 720 ? 28.0 : 16.0;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF111E36) : Colors.white,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: isDark
-                ? AppTheme.skyAccent.withValues(alpha: 0.28)
-                : const Color(0xFFE2E8F0),
-          ),
-        ),
-        title: const Text('Diş Şemam'),
-      ),
+      appBar: const DentaAppBar(titleText: 'Diş Şemam'),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(toothChartProvider(patientId)),
         child: SingleChildScrollView(

@@ -222,56 +222,59 @@ class _OdontogramWidgetState extends State<OdontogramWidget> {
           ),
           const SizedBox(height: 18),
 
-          // Jaw Grid (Horizontally scrollable on very narrow phones)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: (MediaQuery.sizeOf(context).width - 96)
-                    .clamp(520.0, 1200.0),
-              ),
-              child: Column(
-                children: [
-                  const Text(
-                    'Üst Çene',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.mutedSlate,
-                    ),
+          // Jaw Grid (Full width on Web, horizontally scrollable on narrow phones)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final jawWidth =
+                  constraints.maxWidth > 540.0 ? constraints.maxWidth : 540.0;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: jawWidth,
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Üst Çene',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.mutedSlate,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _jawRow(
+                        left: OdontogramWidget.upperRight,
+                        right: OdontogramWidget.upperLeft,
+                        isDark: isDark,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Divider(
+                          height: 1,
+                          color: isDark
+                              ? AppTheme.skyLight.withValues(alpha: 0.2)
+                              : const Color(0xFFCBD5E1),
+                        ),
+                      ),
+                      _jawRow(
+                        left: OdontogramWidget.lowerRight,
+                        right: OdontogramWidget.lowerLeft,
+                        isDark: isDark,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Alt Çene',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.mutedSlate,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  _jawRow(
-                    left: OdontogramWidget.upperRight,
-                    right: OdontogramWidget.upperLeft,
-                    isDark: isDark,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Divider(
-                      height: 1,
-                      color: isDark
-                          ? AppTheme.skyLight.withValues(alpha: 0.2)
-                          : const Color(0xFFCBD5E1),
-                    ),
-                  ),
-                  _jawRow(
-                    left: OdontogramWidget.lowerRight,
-                    right: OdontogramWidget.lowerLeft,
-                    isDark: isDark,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Alt Çene',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.mutedSlate,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
 
           const SizedBox(height: 18),

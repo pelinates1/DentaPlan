@@ -60,7 +60,9 @@ class CurrentUserNotifier extends AsyncNotifier<UserProfile?> {
       state = const AsyncData(null);
       return;
     }
-    state = const AsyncLoading();
+    if (!state.hasValue) {
+      state = const AsyncLoading();
+    }
     state = await AsyncValue.guard(
       () => ref.read(authRepositoryProvider).fetchCurrentUserProfile(),
     );
