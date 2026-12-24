@@ -351,16 +351,25 @@ BEGIN
     UPDATE public.treatment_plans
     SET status = 'completed', updated_at = now()
     WHERE id = v_item.plan_id;
-  END IF;
 
-  INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
-  VALUES (
-    v_plan.patient_id,
-    'treatment_plan',
-    'Tedavi Adımı Tamamlandı',
-    v_plan.title || ' planınızdaki bir işlem hekiminiz tarafından tamamlandı.',
-    v_plan.id
-  );
+    INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
+    VALUES (
+      v_plan.patient_id,
+      'treatment_plan',
+      'Geçmiş Olsun, Tedaviniz Sonlandı',
+      v_plan.title || ' kapsamındaki tüm işlemleriniz tamamlandı. Sağlıklı gülüşler dileriz!',
+      v_plan.id
+    );
+  ELSE
+    INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
+    VALUES (
+      v_plan.patient_id,
+      'treatment_plan',
+      'Tedavi Adımı Tamamlandı',
+      v_plan.title || ' planınızdaki bir işlem hekiminiz tarafından tamamlandı.',
+      v_plan.id
+    );
+  END IF;
 END;
 $$;
 
@@ -422,9 +431,9 @@ BEGIN
   VALUES (
     v_plan.patient_id,
     'payment',
-    'Ödeme Tahsilatı İşlendi',
-    v_inst.installment_number || '. taksit ödemeniz (' || v_inst.amount || ' TL) başarıyla kaydedildi.',
-    v_plan.id
+    'Ödemeniz Alındı',
+    v_inst.amount || ' TL tutarındaki ödemeniz alındı ve bakiyenizden düşüldü.',
+    v_plan.treatment_plan_id
   );
 
   INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
@@ -857,3 +866,115 @@ AS $$
     ), '{}'::jsonb)
   );
 $$;
+
+-- 19. Trigger: notify patient when appointment is confirmed
+CREATE OR REPLACE FUNCTION public.notify_appointment_confirmed()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_dentist_name TEXT;
+  v_when TEXT;
+BEGIN
+  IF NEW.status = 'confirmed' AND OLD.status IS DISTINCT FROM 'confirmed' THEN
+    SELECT full_name INTO v_dentist_name FROM public.users WHERE id = NEW.dentist_id;
+    v_when := to_char(NEW.scheduled_at AT TIME ZONE 'Europe/Istanbul', 'DD.MM.YYYY HH24:MI');
+    INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
+    VALUES (
+      NEW.patient_id,
+      'appointment',
+      'Randevunuz Onaylandı',
+      COALESCE(v_dentist_name, 'Hekiminiz') || ' ile ' || v_when || ' tarihli randevunuz onaylandı.',
+      NEW.id
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_appointment_confirmed ON public.appointments;
+CREATE TRIGGER trg_notify_appointment_confirmed
+AFTER UPDATE OF status ON public.appointments
+FOR EACH ROW EXECUTE FUNCTION public.notify_appointment_confirmed();
+
+-- 20. Trigger: notify patient when treatment plan completes
+CREATE OR REPLACE FUNCTION public.notify_treatment_plan_completed()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.status = 'completed' AND OLD.status IS DISTINCT FROM 'completed' THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.notifications
+      WHERE user_id = NEW.patient_id
+        AND type = 'treatment_plan'
+        AND related_entity_id = NEW.id
+        AND title = 'Geçmiş Olsun, Tedaviniz Sonlandı'
+        AND created_at > now() - interval '1 minute'
+    ) THEN
+      INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
+      VALUES (
+        NEW.patient_id,
+        'treatment_plan',
+        'Geçmiş Olsun, Tedaviniz Sonlandı',
+        NEW.title || ' kapsamındaki tüm işlemleriniz tamamlandı. Sağlıklı gülüşler dileriz!',
+        NEW.id
+      );
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_treatment_plan_completed ON public.treatment_plans;
+CREATE TRIGGER trg_notify_treatment_plan_completed
+AFTER UPDATE OF status ON public.treatment_plans
+FOR EACH ROW EXECUTE FUNCTION public.notify_treatment_plan_completed();
+
+-- 21. Trigger: notify patient when dentist adds/updates post-care note
+CREATE OR REPLACE FUNCTION public.notify_care_note_added()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_appt RECORD;
+  v_dentist_name TEXT;
+  v_note TEXT;
+BEGIN
+  v_note := trim(COALESCE(NEW.post_care_instructions, ''));
+  IF v_note = '' THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND trim(COALESCE(OLD.post_care_instructions, '')) = v_note THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT patient_id, dentist_id INTO v_appt
+  FROM public.appointments
+  WHERE id = NEW.appointment_id;
+
+  IF v_appt.patient_id IS NOT NULL THEN
+    SELECT full_name INTO v_dentist_name FROM public.users WHERE id = v_appt.dentist_id;
+    INSERT INTO public.notifications (user_id, type, title, body, related_entity_id)
+    VALUES (
+      v_appt.patient_id,
+      'session_note',
+      'Yeni Bakım Notu Eklendi',
+      COALESCE(v_dentist_name, 'Hekiminiz') || ' seans sonrası bakım notu ekledi: ' || left(v_note, 140),
+      NEW.appointment_id
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_care_note_added ON public.session_notes;
+CREATE TRIGGER trg_notify_care_note_added
+AFTER INSERT OR UPDATE OF post_care_instructions ON public.session_notes
+FOR EACH ROW EXECUTE FUNCTION public.notify_care_note_added();

@@ -9,6 +9,7 @@ import '../../screens/auth/register_screen.dart';
 import '../../screens/auth/splash_screen.dart';
 import '../../screens/dashboard/dashboard_screen.dart';
 import '../../screens/explore/explore_screen.dart';
+import '../../screens/notifications/notifications_screen.dart';
 import '../../screens/profile/profile_screen.dart';
 import '../../screens/treatments/tooth_chart_screen.dart';
 import '../../screens/treatments/treatment_plans_screen.dart';
@@ -151,11 +152,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Secondary routes linked from Dashboard
       GoRoute(
         path: '/notifications',
-        builder: (_, _) => const _UpcomingModuleScreen(
-          title: 'Bildirimler',
-          icon: Icons.notifications_outlined,
-          showBack: true,
-        ),
+        builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/appointments/new',
