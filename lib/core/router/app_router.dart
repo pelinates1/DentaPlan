@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../models/user_models.dart';
 import '../../providers/app_providers.dart';
 import '../../screens/appointments/book_appointment_screen.dart';
+import '../../screens/appointments/dentist_appointments_screen.dart';
 import '../../screens/auth/login_screen.dart';
 import '../../screens/auth/register_screen.dart';
 import '../../screens/auth/splash_screen.dart';
@@ -11,6 +12,7 @@ import '../../screens/dashboard/dashboard_screen.dart';
 import '../../screens/explore/explore_screen.dart';
 import '../../screens/notifications/notifications_screen.dart';
 import '../../screens/profile/profile_screen.dart';
+import '../../screens/treatments/dentist_treatments_screen.dart';
 import '../../screens/treatments/tooth_chart_screen.dart';
 import '../../screens/treatments/treatment_plans_screen.dart';
 import '../../widgets/responsive_scaffold.dart';
@@ -50,6 +52,10 @@ class RouteGuardHelper {
     }
 
     if (location.startsWith('/payments') && user.isPatient) {
+      return '/home';
+    }
+
+    if ((location == '/explore' || location == '/profile') && user.isDentist) {
       return '/home';
     }
 
@@ -112,14 +118,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/appointments',
-            builder: (_, state) => BookAppointmentScreen(
+            builder: (_, state) => _RoleAwareAppointmentsRoute(
               initialClinicId: state.uri.queryParameters['clinicId'],
               initialDentistId: state.uri.queryParameters['dentistId'],
             ),
           ),
           GoRoute(
             path: '/treatments',
-            builder: (_, _) => const TreatmentPlansScreen(),
+            builder: (_, state) => _RoleAwareTreatmentsRoute(
+              initialPatientId: state.uri.queryParameters['patientId'],
+            ),
           ),
           GoRoute(
             path: '/payments',
@@ -184,6 +192,55 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+class _RoleAwareAppointmentsRoute extends ConsumerWidget {
+  const _RoleAwareAppointmentsRoute({
+    this.initialClinicId,
+    this.initialDentistId,
+  });
+
+  final String? initialClinicId;
+  final String? initialDentistId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userAsync = ref.watch(currentUserProvider);
+    final user = userAsync.valueOrNull;
+    if (userAsync.isLoading && user == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (user != null && user.isDentist) {
+      return const DentistAppointmentsScreen();
+    }
+    return BookAppointmentScreen(
+      initialClinicId: initialClinicId,
+      initialDentistId: initialDentistId,
+    );
+  }
+}
+
+class _RoleAwareTreatmentsRoute extends ConsumerWidget {
+  const _RoleAwareTreatmentsRoute({this.initialPatientId});
+
+  final String? initialPatientId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userAsync = ref.watch(currentUserProvider);
+    final user = userAsync.valueOrNull;
+    if (userAsync.isLoading && user == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (user != null && user.isDentist) {
+      return DentistTreatmentsScreen(initialPatientId: initialPatientId);
+    }
+    return const TreatmentPlansScreen();
+  }
+}
 
 class _UpcomingModuleScreen extends StatelessWidget {
   const _UpcomingModuleScreen({

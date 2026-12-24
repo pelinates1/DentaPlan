@@ -100,7 +100,7 @@ class TreatmentRepository {
             'clinic_id': clinicId,
             'title': title.trim(),
             'summary': summary.trim(),
-            'status': 'proposed',
+            'status': 'in_progress',
           })
           .select('id')
           .single();
@@ -121,15 +121,6 @@ class TreatmentRepository {
       if (itemRows.isNotEmpty) {
         await _service.client.from('treatment_items').insert(itemRows);
       }
-
-      // Notify the patient about the proposed plan
-      await _service.client.from('notifications').insert({
-        'user_id': patientId,
-        'type': 'treatment_plan',
-        'title': 'Yeni Tedavi Planı Önerildi',
-        'body': '"$title" başlıklı tedavi planınız onayınızı bekliyor.',
-        'related_entity_id': planId,
-      });
 
       return planId;
     } catch (e) {

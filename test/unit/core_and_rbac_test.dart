@@ -227,6 +227,21 @@ void main() {
         isNull,
       );
     });
+
+    test('redirects dentists away from removed /explore and /profile routes', () {
+      expect(
+        RouteGuardHelper.evaluateRedirect(location: '/explore', user: dentist),
+        '/home',
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(location: '/profile', user: dentist),
+        '/home',
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(location: '/explore', user: patient),
+        isNull,
+      );
+    });
   });
 
   group('Domain Models, Formatters & ErrorMapper', () {

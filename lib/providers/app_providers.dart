@@ -138,6 +138,10 @@ final popularityCountsProvider =
   return ref.watch(clinicRepositoryProvider).fetchPopularityCounts();
 });
 
+final patientsProvider = FutureProvider<List<UserProfile>>((ref) {
+  return ref.watch(clinicRepositoryProvider).fetchPatients();
+});
+
 // --- Medical Profile & Odontogram ---
 final patientMedicalProfileProvider =
     FutureProvider.family<PatientMedicalProfile?, String>((ref, userId) {
