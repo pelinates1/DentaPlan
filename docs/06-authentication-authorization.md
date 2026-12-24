@@ -22,14 +22,15 @@
 | **Tedavi Planları & Kalemleri** | Create / Edit Items | Hayır | **Evet** | Hayır | **Evet** |
 | **Tedavi Planı Onay / Red** | Approve / Reject | **Evet (Kendi planı)** | Hayır | Hayır | **Evet** |
 | **Randevular (`appointments`)** | Create (Talep) | **Evet** | **Evet** | **Evet** | **Evet** |
-| **Randevu Onay / Tamamla** | Confirm / Complete | Hayır | **Evet** | **Evet** | **Evet** |
+| **Randevu Onaylama / İptal** | Confirm / Cancel | Kendi bekleyen talebi (son 24 saat hariç) | Hayır | **Evet (o gün 17:00'ye kadar)** | **Evet** |
+| **Randevu Tamamlama** | Complete | Hayır | **Evet (onaylı bugünkü)** | Hayır | **Evet** |
 | **Seans Notları (`session_notes`)** | Read | Kendi randevuları | Kendi randevuları | Klinik randevuları | Tümü |
 | **Seans Notları (`session_notes`)** | Create / Update | Hayır | **Evet** | Hayır | **Evet** |
 | **Ödeme Planları & Taksitler** | Read | Kendi ödemeleri | Kendi hastaları | Tüm klinik ödemeleri | Tümü |
-| **Taksit Tahsilatı Kaydet (Borç Düşme)** | Record Payment | Hayır | Hayır | **Evet** | **Evet** |
-| **Bildirimler (`notifications`)** | Read / Mark Read | Kendi bildirimleri | Kendi bildirimleri | Kendi bildirimleri | Kendi bildirimleri |
+| **Ödeme Planı Oluşturma & Tahsilat** | Create Plan / Record Payment | Hayır | Hayır | **Evet** | **Evet** |
+| **Bildirimler (`notifications`)** | Read / Mark Read | **Evet (4 otomatik olay)** | Gizli | Gizli | Gizli |
 | **Değerlendirmeler (`reviews`)** | Create | **Evet (Tamamlanan randevu)** | Hayır | Hayır | Hayır |
-| **Klinik Analitiği (`analytics`)** | Read | Hayır | Hayır | **Evet** | **Evet** |
+| **Klinik Raporları & Analitik (`analytics`)** | Read | Hayır | Hayır | Hayır | **Evet** |
 | **Personel Ekle / Pasife Al / Yetki Matrisi** | Manage | Hayır | Hayır | Hayır | **Evet** |
 | **Denetim Kayıtları (`audit_logs`)** | Read | Hayır | Hayır | Kendi tahsilat logları | **Tümü** |
 

@@ -4,7 +4,7 @@
 Bu modül, uygulamanın tüm ana sekmelerini barındıran ortak alt navigasyon kabuğunu (`ResponsiveScaffold`) ve canlı Supabase verileriyle beslenen rol bazlı Ana Sayfa (`DashboardScreen` — S04) ekranını içerir.
 
 ## 2. Hasta Ana Sayfası Bileşenleri
-- **Üst Bar:** Sol üstte `ToothLogo` + `DentaPlan`, sağ üstte canlı okunmamış nokta göstergeli `Bildirimler` butonu.
+- **Üst Bar:** Sol üstte `ToothLogo` + `DentaPlan`, sağ üstte Koyu/Açık tema değiştirme ikonu (`DentaAppBar`) ve hasta rolünde canlı okunmamış nokta göstergeli `Bildirimler` butonu (Diş Hekimi ve Sekreter rollerinde bildirim yerine güvenli çıkış ikonu bulunur).
 - **Karşılama:** Tek satırda yan yana `Hoş geldiniz, [Ad Soyad]`.
 - **Bugünkü Randevular Bilet Kartı:**
   - Yalnızca o günkü, aktif (`requested`, `confirmed`) ve bitiş saati geçmemiş randevuları en erkenden başlayarak listeler; saati geçen veya tamamlanan randevular otomatik olarak listeden çıkar.
@@ -20,5 +20,9 @@ Bu modül, uygulamanın tüm ana sekmelerini barındıran ortak alt navigasyon k
 
 ## 3. Alt Navigasyon Barı (`ResponsiveScaffold`)
 - Hem Web hem Mobil ekranlarda en altta yer alan, üst köşeleri geniş yuvarlatılmış (`26px`) cam görünümlü alt bar kullanılır.
-- **Ana Sayfa** her rolde tam ortada (3. sekme) konumlanır (Hasta: `Keşfet • Randevu Al • Ana Sayfa • Tedaviler • Profil`).
+- Alt bar sekme yapısı her rolün görev kapsamına göre özelleştirilir:
+  - **Hasta (5 sekme):** `Keşfet • Randevu Al • Ana Sayfa • Tedaviler • Profil` (`Ana Sayfa` tam ortada)
+  - **Diş Hekimi (3 sekme):** `Randevular • Ana Sayfa • Tedaviler` (`Ana Sayfa` tam ortada)
+  - **Sekreter (2 sekme):** `Randevu Onayı • Ödemeler`
+  - **Klinik Müdürü:** Yönetim, Raporlar ve Ücret Tarifesi sekmeleriyle yapılandırılır.
 - Aktif sekme ve fareyle üzerine gelinen sekme, üst kenardaki kobalt-buz mavisi ışık çizgisi ve aşağı süzülen mavi spot parıltısı ile vurgulanır.
