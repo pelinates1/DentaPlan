@@ -139,6 +139,8 @@ final popularityCountsProvider =
 });
 
 final patientsProvider = FutureProvider<List<UserProfile>>((ref) {
+  final uid = ref.watch(currentUserProvider.select((u) => u.valueOrNull?.id));
+  if (uid == null) return Future.value(const []);
   return ref.watch(clinicRepositoryProvider).fetchPatients();
 });
 
@@ -155,6 +157,8 @@ final toothChartProvider =
 
 // --- Treatments ---
 final treatmentPlansProvider = FutureProvider<List<TreatmentPlan>>((ref) {
+  final uid = ref.watch(currentUserProvider.select((u) => u.valueOrNull?.id));
+  if (uid == null) return Future.value(const []);
   return ref.watch(treatmentRepositoryProvider).fetchTreatmentPlans();
 });
 
@@ -165,6 +169,8 @@ final treatmentPlanDetailProvider =
 
 // --- Appointments & Session Notes ---
 final appointmentsProvider = FutureProvider<List<Appointment>>((ref) {
+  final uid = ref.watch(currentUserProvider.select((u) => u.valueOrNull?.id));
+  if (uid == null) return Future.value(const []);
   return ref.watch(appointmentRepositoryProvider).fetchAppointments();
 });
 
@@ -180,6 +186,8 @@ final sessionNotesProvider =
 
 // --- Payments ---
 final paymentPlansProvider = FutureProvider<List<PaymentPlan>>((ref) {
+  final uid = ref.watch(currentUserProvider.select((u) => u.valueOrNull?.id));
+  if (uid == null) return Future.value(const []);
   return ref.watch(paymentRepositoryProvider).fetchPaymentPlans();
 });
 

@@ -86,8 +86,8 @@ class DentaAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ),
         ),
 
-        // Notifications Button (hidden for Dentist)
-        if (user?.isDentist != true)
+        // Notifications Button (hidden for Dentist and Secretary)
+        if (user?.isDentist != true && user?.isSecretary != true)
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Tooltip(
@@ -138,8 +138,8 @@ class DentaAppBar extends ConsumerWidget implements PreferredSizeWidget {
             ),
           ),
 
-        // Quick Logout Button for Dentist (Dentist uses 3-tab dock without Profil)
-        if (user?.isDentist == true)
+        // Quick Logout Button for Dentist & Secretary (roles without Profil tab)
+        if (user?.isDentist == true || user?.isSecretary == true)
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Tooltip(

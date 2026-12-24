@@ -38,6 +38,8 @@ class _BookAppointmentScreenState extends ConsumerState<BookAppointmentScreen> {
     '15:00',
     '15:30',
     '16:00',
+    '16:30',
+    '17:00',
   ];
 
   final _clinicCtrl = TextEditingController();

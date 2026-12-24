@@ -44,7 +44,6 @@ class _DentistTreatmentsScreenState
     '16:00',
     '16:30',
     '17:00',
-    '17:30',
   ];
 
   String? _selectedPatientId;

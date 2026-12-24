@@ -70,34 +70,16 @@ class ResponsiveScaffold extends ConsumerWidget {
       case AppRoleCode.secretary:
         return const [
           _NavItem(
-            label: 'Randevular',
-            icon: Icons.calendar_month_outlined,
-            selectedIcon: Icons.calendar_month_rounded,
-            route: '/appointments',
+            label: 'Randevu Onayı',
+            icon: Icons.event_available_outlined,
+            selectedIcon: Icons.event_available_rounded,
+            route: '/home',
           ),
           _NavItem(
             label: 'Ödemeler',
             icon: Icons.payments_outlined,
             selectedIcon: Icons.payments_rounded,
             route: '/payments',
-          ),
-          _NavItem(
-            label: 'Ana Sayfa',
-            icon: Icons.home_outlined,
-            selectedIcon: Icons.home_rounded,
-            route: '/home',
-          ),
-          _NavItem(
-            label: 'Raporlar',
-            icon: Icons.bar_chart_outlined,
-            selectedIcon: Icons.bar_chart_rounded,
-            route: '/clinic/analytics',
-          ),
-          _NavItem(
-            label: 'Profil',
-            icon: Icons.person_outline_rounded,
-            selectedIcon: Icons.person_rounded,
-            route: '/profile',
           ),
         ];
       case AppRoleCode.dentist:
@@ -167,7 +149,10 @@ class ResponsiveScaffold extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     var selectedIndex = items.indexWhere((i) => currentPath.startsWith(i.route));
-    if (selectedIndex < 0) selectedIndex = 2; // Center Ana Sayfa
+    if (selectedIndex < 0) {
+      final homeIdx = items.indexWhere((i) => i.route == '/home');
+      selectedIndex = homeIdx >= 0 ? homeIdx : 0;
+    }
 
     const topRadius = BorderRadius.vertical(top: Radius.circular(26));
 

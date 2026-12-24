@@ -26,3 +26,4 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-14** | `14-dis-hekimi-ana-sayfa.md` | Diş Hekimi Ana Sayfası, 3 Sekmeli Alt Bar, Üst Bar Çıkışı ve Seans Tamamlama Senkronu | Tamamlandı |
 | **P-15** | `15-dis-hekimi-randevular-takvimi.md` | Diş Hekimi Takvimli ve Saat Bazlı Randevular (Önceki / Bugün / İleri Tarih, Not ve tr_TR Yerelleştirme) | Tamamlandı |
 | **P-16** | `16-dis-hekimi-tedaviler-ve-dis-semasi.md` | Diş Hekimi 3'ü 1 Arada Tedaviler, Düzenlenebilir FDI Diş Şeması, Resmi Tarife ve Çakışmasız Randevu Verme | Tamamlandı |
+| **P-17** | `17-sekreter-randevu-onayi.md` | Sekreter 2 Sekmeli Alt Bar, Üst Bar Çıkışı, 09:00–17:00 Randevu Saatleri ve 17:00 Kuralı ile Randevu Onayı | Tamamlandı |
