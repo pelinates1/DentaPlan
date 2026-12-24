@@ -102,6 +102,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Future<void> _handleNotificationTap(AppNotification item) async {
     await _markOneRead(item);
     if (!mounted) return;
+    final user = ref.read(currentUserProvider).valueOrNull;
     final entityId = item.relatedEntityId;
     switch (item.type) {
       case 'treatment_plan':
@@ -113,7 +114,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         }
       case 'appointment':
       case 'session_note':
-        if (entityId != null && entityId.isNotEmpty) {
+        if (user != null && !user.isPatient && entityId != null && entityId.isNotEmpty) {
           context.push('/appointments/$entityId');
         }
       default:
@@ -671,8 +672,7 @@ class _NotificationFeedCard extends StatelessWidget {
                               ],
                             ),
                           ),
-                        ] else if ((item.relatedEntityId ?? '').isNotEmpty ||
-                            item.type == 'payment' ||
+                        ] else if (item.type == 'payment' ||
                             item.type == 'treatment_plan') ...[
                           const SizedBox(width: 6),
                           Padding(

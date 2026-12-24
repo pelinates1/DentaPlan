@@ -512,101 +512,81 @@ class _PatientHomeBodyState extends ConsumerState<_PatientHomeBody> {
 
             // 1. Boarding-Pass Today's Appointment Ticket Card
             if (todayAppointments.isEmpty)
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => context.go('/appointments'),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: isDark
-                        ? const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF163664), Color(0xFF112343)],
-                          )
-                        : const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFFE0F2FE), Color(0xFFF0F9FF)],
-                          ),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppTheme.skyAccent.withValues(alpha: 0.48),
-                    ),
+              Container(
+                decoration: BoxDecoration(
+                  gradient: isDark
+                      ? const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF163664), Color(0xFF112343)],
+                        )
+                      : const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFE0F2FE), Color(0xFFF0F9FF)],
+                        ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppTheme.skyAccent.withValues(alpha: 0.48),
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Container(
-                            width: 96,
-                            padding: const EdgeInsets.symmetric(vertical: 20),
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AppTheme.cobaltBlue,
-                                  AppTheme.iceBlue,
-                                ],
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.event_available_rounded,
-                              color: Colors.white,
-                              size: 30,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          width: 96,
+                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                AppTheme.cobaltBlue,
+                                AppTheme.iceBlue,
+                              ],
                             ),
                           ),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 18,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          'Bugün için planlanmış randevunuz yok',
-                                          style: theme.textTheme.titleMedium
-                                              ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          hasFutureNext
-                                              ? 'En yakın randevunuz: ${DateFormat('d MMMM • HH:mm', 'tr_TR').format(futureNext.scheduledAt.toLocal())}'
-                                              : 'Randevu Al sekmesinden kolayca yeni randevu oluşturabilirsiniz.',
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            color: isDark
-                                                ? const Color(0xFFBAE6FD)
-                                                : const Color(0xFF0369A1),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                          child: const Icon(
+                            Icons.event_available_rounded,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 18,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Bugün için planlanmış randevunuz yok',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
                                   ),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  hasFutureNext
+                                      ? 'En yakın randevunuz: ${DateFormat('d MMMM • HH:mm', 'tr_TR').format(futureNext.scheduledAt.toLocal())}'
+                                      : 'Randevu Al sekmesinden kolayca yeni randevu oluşturabilirsiniz.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
                                     color: isDark
-                                        ? AppTheme.skyLight
-                                        : const Color(0xFF0284C7),
+                                        ? const Color(0xFFBAE6FD)
+                                        : const Color(0xFF0369A1),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -709,15 +689,12 @@ class _PatientHomeBodyState extends ConsumerState<_PatientHomeBody> {
 
                             // Right Info + Bare Navigation Arrows (No Border Boxes)
                             Expanded(
-                              child: InkWell(
-                                onTap: () =>
-                                    context.push('/appointments/${appt.id}'),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 18,
-                                    vertical: 14,
-                                  ),
-                                  child: Row(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 14,
+                                ),
+                                child: Row(
                                     children: [
                                       Expanded(
                                         child: Column(
@@ -788,12 +765,11 @@ class _PatientHomeBodyState extends ConsumerState<_PatientHomeBody> {
                                                   todayAppointments.length,
                                                 ),
                                               ),
-                                          ],
-                                        ),
-                                    ],
-                                  ),
-                                ),
+                                      ],
+                                    ),
+                                ],
                               ),
+                            ),
                             ),
                           ],
                         ),
