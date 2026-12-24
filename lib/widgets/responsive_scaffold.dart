@@ -103,12 +103,6 @@ class ResponsiveScaffold extends ConsumerWidget {
       case AppRoleCode.dentist:
         return const [
           _NavItem(
-            label: 'Keşfet',
-            icon: Icons.search_outlined,
-            selectedIcon: Icons.search_rounded,
-            route: '/explore',
-          ),
-          _NavItem(
             label: 'Randevular',
             icon: Icons.calendar_month_outlined,
             selectedIcon: Icons.calendar_month_rounded,
@@ -125,12 +119,6 @@ class ResponsiveScaffold extends ConsumerWidget {
             icon: Icons.medical_services_outlined,
             selectedIcon: Icons.medical_services_rounded,
             route: '/treatments',
-          ),
-          _NavItem(
-            label: 'Profil',
-            icon: Icons.person_outline_rounded,
-            selectedIcon: Icons.person_rounded,
-            route: '/profile',
           ),
         ];
       case AppRoleCode.patient:

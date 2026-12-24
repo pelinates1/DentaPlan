@@ -25,6 +25,7 @@ class DentaAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final user = ref.watch(currentUserProvider).valueOrNull;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
 
     final boxBg = isDark ? const Color(0xFF16294A) : const Color(0xFFE0F2FE);
@@ -85,56 +86,181 @@ class DentaAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ),
         ),
 
-        // Notifications Button
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: Tooltip(
-            message: 'Bildirimler',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => context.push('/notifications'),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: boxBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: boxBorder),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      size: 21,
-                      color: iconColor,
-                    ),
-                    if (unreadCount > 0)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Container(
-                          width: 9,
-                          height: 9,
-                          decoration: BoxDecoration(
-                            color: AppTheme.skyAccent,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    AppTheme.skyAccent.withValues(alpha: 0.8),
-                                blurRadius: 6,
-                              ),
-                            ],
+        // Notifications Button (hidden for Dentist)
+        if (user?.isDentist != true)
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Tooltip(
+              message: 'Bildirimler',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => context.push('/notifications'),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: boxBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: boxBorder),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(
+                        Icons.notifications_none_rounded,
+                        size: 21,
+                        color: iconColor,
+                      ),
+                      if (unreadCount > 0)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: AppTheme.skyAccent,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      AppTheme.skyAccent.withValues(alpha: 0.8),
+                                  blurRadius: 6,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+
+        // Quick Logout Button for Dentist (Dentist uses 3-tab dock without Profil)
+        if (user?.isDentist == true)
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Tooltip(
+              message: 'Çıkış Yap',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () async {
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    barrierColor: Colors.black.withValues(alpha: 0.7),
+                    builder: (ctx) {
+                      final dDark = Theme.of(ctx).brightness == Brightness.dark;
+                      return Dialog(
+                        backgroundColor: Colors.transparent,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 380),
+                          child: Container(
+                            padding: const EdgeInsets.all(22),
+                            decoration: BoxDecoration(
+                              color: dDark
+                                  ? AppTheme.midnightNavy
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: dDark
+                                    ? AppTheme.skyLight.withValues(alpha: 0.28)
+                                    : const Color(0xFFCBD5E1),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Çıkış Yap',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: dDark
+                                        ? Colors.white
+                                        : AppTheme.midnightNavy,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'Oturumunuzu kapatmak istediğinize emin misiniz?',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: dDark
+                                        ? const Color(0xFFCBD5E1)
+                                        : const Color(0xFF475569),
+                                    height: 1.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () =>
+                                            Navigator.of(ctx).pop(false),
+                                        child: const Text('Vazgeç'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        onPressed: () =>
+                                            Navigator.of(ctx).pop(true),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              const Color(0xFFEF4444),
+                                          foregroundColor: Colors.white,
+                                          minimumSize:
+                                              const Size.fromHeight(46),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'Çıkış Yap',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                  if (confirm == true) {
+                    await ref.read(currentUserProvider.notifier).signOut();
+                    if (context.mounted) context.go('/login');
+                  }
+                },
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFEF4444).withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.logout_rounded,
+                    size: 19,
+                    color: Color(0xFFF87171),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

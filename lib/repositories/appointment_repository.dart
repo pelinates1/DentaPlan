@@ -170,14 +170,34 @@ class AppointmentRepository {
         'post_care_instructions': postCareInstructions.trim(),
         'next_visit_recommendation': nextVisitRecommendation.trim(),
       });
+    } catch (e) {
+      throw ErrorMapper.from(e);
+    }
+  }
 
-      await _service.client.from('notifications').insert({
-        'user_id': patientId,
-        'type': 'session_note',
-        'title': 'Seans Notu ve Bakım Talimatı Eklendi',
-        'body': 'Hekiminiz son seansınız için işlem sonrası bakım talimatlarını paylaştı.',
-        'related_entity_id': appointmentId,
-      });
+  Future<void> completeAppointmentWithCareNote({
+    required String appointmentId,
+    required String patientId,
+    required String postCareInstructions,
+    String clinicalSummary = '',
+  }) async {
+    try {
+      await _service.client.from('appointments').update({
+        'status': AppointmentStatus.completed.code,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', appointmentId);
+
+      if (postCareInstructions.trim().isNotEmpty ||
+          clinicalSummary.trim().isNotEmpty) {
+        await addSessionNote(
+          appointmentId: appointmentId,
+          patientId: patientId,
+          clinicalSummary: clinicalSummary.trim().isNotEmpty
+              ? clinicalSummary.trim()
+              : 'Seans tamamlandı.',
+          postCareInstructions: postCareInstructions.trim(),
+        );
+      }
     } catch (e) {
       throw ErrorMapper.from(e);
     }

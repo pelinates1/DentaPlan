@@ -75,13 +75,19 @@ class DashboardScreen extends ConsumerWidget {
                     plansAsync.error?.toString() ??
                     paymentsAsync.error?.toString(),
               )
-            : _StaffDashboardBody(
-                user: user,
-                unreadCount: unreadCount,
-                upcomingAppointments: upcomingAppointments,
-                activePlans: activePlans,
-                totalRemaining: totalRemaining,
-              ),
+            : user.isDentist
+                ? _DentistHomeBody(
+                    user: user,
+                    appointments: appointments,
+                    loadError: appointmentsAsync.error?.toString(),
+                  )
+                : _StaffDashboardBody(
+                    user: user,
+                    unreadCount: unreadCount,
+                    upcomingAppointments: upcomingAppointments,
+                    activePlans: activePlans,
+                    totalRemaining: totalRemaining,
+                  ),
       ),
     );
   }
@@ -1027,7 +1033,581 @@ class _RingPainter extends CustomPainter {
       oldDelegate.arcColor != arcColor;
 }
 
-/// Staff Dashboard Body (Dentist / Secretary / Admin)
+/// Dentist Home — Bugünkü özet sayaçları + saatine göre alt alta randevular
+class _DentistHomeBody extends ConsumerStatefulWidget {
+  const _DentistHomeBody({
+    required this.user,
+    required this.appointments,
+    this.loadError,
+  });
+
+  final UserProfile user;
+  final List<Appointment> appointments;
+  final String? loadError;
+
+  @override
+  ConsumerState<_DentistHomeBody> createState() => _DentistHomeBodyState();
+}
+
+class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
+  String? _alertMessage;
+  bool _alertIsSuccess = false;
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Future<void> _openCompleteSessionDialog(Appointment appt) async {
+    final careCtrl = TextEditingController();
+    final clinicalCtrl = TextEditingController();
+    bool saving = false;
+
+    List<TreatmentPlan> allPlans =
+        ref.read(treatmentPlansProvider).valueOrNull ?? const <TreatmentPlan>[];
+    if (allPlans.isEmpty) {
+      try {
+        allPlans = await ref.read(treatmentPlansProvider.future);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+
+    final pendingItems = allPlans
+        .where((p) =>
+            p.patientId == appt.patientId &&
+            p.status != TreatmentPlanStatus.cancelled &&
+            p.status != TreatmentPlanStatus.completed)
+        .expand((p) => p.items)
+        .where((i) => i.status != TreatmentItemStatus.completed)
+        .toList();
+
+    final selectedItemIds = <String>{};
+    if (pendingItems.isNotEmpty) {
+      final matchingPlanItem = appt.treatmentPlanId != null
+          ? pendingItems.where((i) => i.planId == appt.treatmentPlanId).toList()
+          : const <TreatmentItem>[];
+      selectedItemIds.add(
+        matchingPlanItem.isNotEmpty
+            ? matchingPlanItem.first.id
+            : pendingItems.first.id,
+      );
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final isDark = theme.brightness == Brightness.dark;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return Dialog(
+              backgroundColor: isDark ? AppTheme.surfaceSlate : Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: AppTheme.skyAccent.withValues(alpha: 0.4),
+                ),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        '${appt.patientName} — Seansı Tamamla',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (pendingItems.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          'Bu seansta tamamlanan tedavi adımları',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? AppTheme.skyLight
+                                : const Color(0xFF0284C7),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        ...pendingItems.map((item) {
+                          final checked = selectedItemIds.contains(item.id);
+                          return CheckboxListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: checked,
+                            onChanged: (v) {
+                              setDialogState(() {
+                                if (v == true) {
+                                  selectedItemIds.add(item.id);
+                                } else {
+                                  selectedItemIds.remove(item.id);
+                                }
+                              });
+                            },
+                            title: Text(
+                              item.procedureName,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: item.toothNumber != null
+                                ? Text(
+                                    'Diş #${item.toothNumber}',
+                                    style: const TextStyle(fontSize: 12),
+                                  )
+                                : null,
+                          );
+                        }),
+                      ],
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: clinicalCtrl,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Klinik Seans Notu (opsiyonel)',
+                          hintText: 'Örn: Kanal şekillendirme yapıldı.',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: careCtrl,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'İşlem Sonrası Bakım Notu (opsiyonel)',
+                          hintText:
+                              'Örn: İlk 2 saat sıcak içecek tüketmeyin...',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: saving
+                                ? null
+                                : () => Navigator.of(ctx).pop(),
+                            child: const Text('Vazgeç'),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: saving
+                                ? null
+                                : () async {
+                                    setDialogState(() => saving = true);
+                                    try {
+                                      await ref
+                                          .read(appointmentRepositoryProvider)
+                                          .completeAppointmentWithCareNote(
+                                            appointmentId: appt.id,
+                                            patientId: appt.patientId,
+                                            clinicalSummary: clinicalCtrl.text,
+                                            postCareInstructions: careCtrl.text,
+                                          );
+                                      for (final itemId in selectedItemIds) {
+                                        await ref
+                                            .read(treatmentRepositoryProvider)
+                                            .completeTreatmentItem(
+                                              itemId: itemId,
+                                            );
+                                      }
+                                      ref.invalidate(appointmentsProvider);
+                                      ref.invalidate(treatmentPlansProvider);
+                                      ref.invalidate(
+                                        toothChartProvider(appt.patientId),
+                                      );
+                                      ref.invalidate(
+                                        sessionNotesProvider(appt.id),
+                                      );
+                                      if (ctx.mounted) Navigator.of(ctx).pop();
+                                      if (mounted) {
+                                        setState(() {
+                                          _alertMessage = selectedItemIds
+                                                  .isNotEmpty
+                                              ? '${appt.patientName} seansı ve seçilen tedavi adımları tamamlandı.'
+                                              : '${appt.patientName} seansı tamamlandı.';
+                                          _alertIsSuccess = true;
+                                        });
+                                      }
+                                    } catch (e) {
+                                      setDialogState(() => saving = false);
+                                      if (mounted) {
+                                        setState(() {
+                                          _alertMessage = e.toString();
+                                          _alertIsSuccess = false;
+                                        });
+                                      }
+                                    }
+                                  },
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(120, 42),
+                            ),
+                            child: saving
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppTheme.deepInk,
+                                    ),
+                                  )
+                                : const Text('Tamamla'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    careCtrl.dispose();
+    clinicalCtrl.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final now = DateTime.now();
+
+    final todayAppts = widget.appointments
+        .where((a) =>
+            a.dentistId == widget.user.id &&
+            _isSameDay(a.scheduledAt.toLocal(), now) &&
+            a.status != AppointmentStatus.cancelled)
+        .toList()
+      ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+
+    final confirmedCount = todayAppts
+        .where((a) => a.status == AppointmentStatus.confirmed)
+        .length;
+    final pendingCount = todayAppts
+        .where((a) => a.status == AppointmentStatus.requested)
+        .length;
+
+    final cardGradient = isDark
+        ? const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF162644), Color(0xFF121E36)],
+          )
+        : null;
+    final cardBorder = isDark
+        ? AppTheme.skyLight.withValues(alpha: 0.24)
+        : const Color(0xFFBAE6FD);
+
+    final isWide = MediaQuery.sizeOf(context).width >= 820;
+    final hPad = isWide ? 28.0 : 16.0;
+
+    Widget statCard(String label, int value, Color valColor) {
+      return Container(
+        padding: EdgeInsets.all(isWide ? 18 : 13),
+        decoration: BoxDecoration(
+          gradient: cardGradient,
+          color: isDark ? null : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$value',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: valColor,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(hPad, 22, hPad, 30),
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text(
+              'Hoş geldiniz,',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+            Text(
+              _formatDisplayName(widget.user.fullName),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+
+        if (widget.loadError != null) ...[
+          AuthAlertBanner(message: 'Veri yüklenemedi: ${widget.loadError}'),
+          const SizedBox(height: 14),
+        ],
+        if (_alertMessage != null) ...[
+          AuthAlertBanner(
+            message: _alertMessage!,
+            isSuccess: _alertIsSuccess,
+            onDismissed: () => setState(() => _alertMessage = null),
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        // 3 Equal Summary Counters
+        Row(
+          children: [
+            Expanded(
+              child: statCard(
+                'Bugünkü Randevu',
+                todayAppts.length,
+                isDark ? AppTheme.skyLight : AppTheme.midnightNavy,
+              ),
+            ),
+            SizedBox(width: isWide ? 14 : 10),
+            Expanded(
+              child: statCard(
+                'Onaylanan',
+                confirmedCount,
+                const Color(0xFF22C55E),
+              ),
+            ),
+            SizedBox(width: isWide ? 14 : 10),
+            Expanded(
+              child: statCard(
+                'Onay Bekleyen',
+                pendingCount,
+                pendingCount > 0
+                    ? const Color(0xFFEF4444)
+                    : const Color(0xFF22C55E),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+
+        Text(
+          'Bugünkü Randevular',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        if (todayAppts.isEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
+            decoration: BoxDecoration(
+              color: isDark ? AppTheme.surfaceSlate : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: cardBorder),
+            ),
+            child: Center(
+              child: Text(
+                'Bugün için planlanmış randevunuz bulunmuyor.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          )
+        else
+          ...todayAppts.map((appt) {
+            final local = appt.scheduledAt.toLocal();
+            final isDone = appt.status == AppointmentStatus.completed;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () =>
+                    context.go('/treatments?patientId=${appt.patientId}'),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.surfaceSlate : Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: cardBorder),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(17),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            width: 96,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: isDone
+                                  ? null
+                                  : const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        AppTheme.cobaltBlue,
+                                        AppTheme.iceBlue,
+                                      ],
+                                    ),
+                              color: isDone
+                                  ? AppTheme.mutedSlate.withValues(alpha: 0.18)
+                                  : null,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  DateFormat('HH:mm', 'tr_TR').format(local),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDone
+                                        ? (isDark
+                                            ? const Color(0xFFCBD5E1)
+                                            : AppTheme.midnightNavy)
+                                        : Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  DateFormat('d MMM', 'tr_TR').format(local),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDone
+                                        ? AppTheme.mutedSlate
+                                        : const Color(0xFFE0F2FE),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 12,
+                                runSpacing: 10,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Wrap(
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        children: [
+                                          Text(
+                                            appt.patientName,
+                                            style: theme.textTheme.titleMedium
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          StatusBadge(
+                                            label: appt.status.label,
+                                            color: appt.status.color,
+                                          ),
+                                        ],
+                                      ),
+                                      if (appt.reason.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          appt.reason,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: theme
+                                                .colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  if (appt.status ==
+                                      AppointmentStatus.confirmed)
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(10),
+                                      onTap: () =>
+                                          _openCompleteSessionDialog(appt),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.iceBlue
+                                              .withValues(alpha: 0.16),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: AppTheme.skyAccent
+                                                .withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '✓ Tamamla & Bakım Notu',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDark
+                                                ? AppTheme.skyLight
+                                                : const Color(0xFF0284C7),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+}
+
+/// Staff Dashboard Body (Secretary / Admin)
 class _StaffDashboardBody extends StatelessWidget {
   const _StaffDashboardBody({
     required this.user,
