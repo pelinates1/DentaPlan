@@ -22,3 +22,4 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-10** | `10-hasta-profil-ve-tema-ayari.md` | Hasta Profil Menüsü (S16/S18), Fotoğraf, Tıbbi Özgeçmiş, Randevularım, Kodlu Şifre Sıfırlama ve Üst Bar Tema | Tamamlandı |
 | **P-11** | `11-hasta-kalan-toplam-odeme.md` | Hasta Ana Sayfası Kalan Toplam Ödeme Kartı ve Personel Ödeme Rota Koruması | Tamamlandı |
 | **P-12** | `12-bildirimler-ekrani.md` | Bildirimler Ekranı (S15), Tarih Gruplu Canlı Akış, Kayda Yönlendirme ve 4 Otomatik Tetikleyici | Tamamlandı |
+| **P-13** | `13-bildirim-dokumani-ve-testler.md` | Bildirim Modülü Dokümantasyonu ve 20 Adet Unit + Widget Otomatik Test Paketi | Tamamlandı |
