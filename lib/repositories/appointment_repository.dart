@@ -97,15 +97,7 @@ class AppointmentRepository {
           .select('id')
           .single();
 
-      final id = row['id'] as String;
-      await _service.client.from('notifications').insert({
-        'user_id': dentistId,
-        'type': 'appointment',
-        'title': 'Yeni Randevu Talebi',
-        'body': 'Yeni bir hasta randevu talebi onayınızı bekliyor.',
-        'related_entity_id': id,
-      });
-      return id;
+      return row['id'] as String;
     } catch (e) {
       throw ErrorMapper.from(e);
     }
@@ -123,14 +115,8 @@ class AppointmentRepository {
         'cancellation_reason': cancellationReason.trim(),
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', appointmentId);
-
-      await _service.client.from('notifications').insert({
-        'user_id': notifyUserId,
-        'type': 'appointment',
-        'title': 'Randevu Durumu: ${status.label}',
-        'body': 'Randevunuz "${status.label}" olarak güncellendi.',
-        'related_entity_id': appointmentId,
-      });
+      // Note: Appointment confirmation notifications ("Randevunuz Onaylandı")
+      // are created automatically by PostgreSQL trigger trg_notify_appointment_confirmed.
     } catch (e) {
       throw ErrorMapper.from(e);
     }
