@@ -20,3 +20,4 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-08** | `08-hasta-kesfet-ve-puanlama.md` | Hasta Keşfet Ekranı (S05), Açılır Sıralama, Ziyaret Bazlı Popülerlik ve Muayene Sonrası Yıldız Puanlama | Tamamlandı |
 | **P-09** | `09-hasta-tedaviler-ve-dis-semasi.md` | Hasta Tedaviler (S10/S11), Açılır Plan Şeritleri, Peşin/Taksit Özeti ve FDI Diş Şemam (S13) | Tamamlandı |
 | **P-10** | `10-hasta-profil-ve-tema-ayari.md` | Hasta Profil Menüsü (S16/S18), Fotoğraf, Tıbbi Özgeçmiş, Randevularım, Kodlu Şifre Sıfırlama ve Üst Bar Tema | Tamamlandı |
+| **P-11** | `11-hasta-kalan-toplam-odeme.md` | Hasta Ana Sayfası Kalan Toplam Ödeme Kartı ve Personel Ödeme Rota Koruması | Tamamlandı |

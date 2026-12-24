@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/config/supabase_config.dart';
 import '../models/models.dart';
 import '../repositories/appointment_repository.dart';
@@ -48,7 +49,12 @@ class CurrentUserNotifier extends AsyncNotifier<UserProfile?> {
   Future<UserProfile?> build() async {
     if (!SupabaseConfig.isConfigured) return null;
     final repo = ref.read(authRepositoryProvider);
-    final sub = repo.onAuthStateChange.listen((_) {
+    final sub = repo.onAuthStateChange.listen((authState) {
+      if (authState.event == AuthChangeEvent.initialSession) return;
+      if (authState.event == AuthChangeEvent.signedOut) {
+        state = const AsyncData(null);
+        return;
+      }
       refresh();
     });
     ref.onDispose(sub.cancel);

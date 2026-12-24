@@ -48,6 +48,10 @@ class RouteGuardHelper {
       return '/home';
     }
 
+    if (location.startsWith('/payments') && user.isPatient) {
+      return '/home';
+    }
+
     return null;
   }
 }

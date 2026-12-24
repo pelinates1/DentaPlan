@@ -254,15 +254,26 @@ class _PatientHomeBodyState extends ConsumerState<_PatientHomeBody> {
       }
     }
 
-    // Earliest unpaid installment due date
-    final pendingInstallments = widget.payments
-        .expand((p) => p.installments)
-        .where((i) => i.status != InstallmentStatus.paid)
-        .toList()
-      ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-    final nextDue = pendingInstallments.isNotEmpty
-        ? pendingInstallments.first.dueDate
-        : null;
+    // Aggregate total across all payment plans whose treatments have started
+    final allPlans =
+        ref.watch(treatmentPlansProvider).valueOrNull ?? widget.activePlans;
+    final startedPlanIds = allPlans
+        .where((p) =>
+            p.completedItemsCount > 0 ||
+            p.items.any((i) => i.status == TreatmentItemStatus.completed))
+        .map((p) => p.id)
+        .toSet();
+    final billablePayments = allPlans.isEmpty
+        ? widget.payments
+        : widget.payments
+            .where((p) =>
+                p.treatmentPlanId.isEmpty ||
+                startedPlanIds.contains(p.treatmentPlanId))
+            .toList();
+    final totalRemainingPayment = billablePayments.fold<double>(
+      0,
+      (sum, p) => sum + p.remainingAmount,
+    );
 
     final cardGradient = isDark
         ? const LinearGradient(
@@ -351,66 +362,36 @@ class _PatientHomeBodyState extends ConsumerState<_PatientHomeBody> {
     }
 
     Widget buildPaymentCard() {
-      return InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => context.push('/payments'),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            gradient: cardGradient,
-            color: isDark ? null : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: cardBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Kalan Ödeme',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  Text(
-                    'Detay ›',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? AppTheme.skyLight
-                          : const Color(0xFF0284C7),
-                    ),
-                  ),
-                ],
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: cardGradient,
+          color: isDark ? null : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Kalan Toplam Ödeme',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
               ),
-              const SizedBox(height: 8),
-              Text(
-                AppFormatters.currency(widget.totalRemaining),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? AppTheme.skyLight : AppTheme.midnightNavy,
-                ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              AppFormatters.currency(totalRemainingPayment),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: isDark ? AppTheme.skyLight : AppTheme.midnightNavy,
               ),
-              const SizedBox(height: 6),
-              Text(
-                nextDue != null
-                    ? 'Ödenen: ${AppFormatters.currency(widget.totalPaid)} • Sıradaki: ${DateFormat('d MMM', 'tr_TR').format(nextDue)}'
-                    : 'Ödenen: ${AppFormatters.currency(widget.totalPaid)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }

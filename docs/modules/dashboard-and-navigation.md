@@ -12,7 +12,7 @@ Bu modül, uygulamanın tüm ana sekmelerini barındıran ortak alt navigasyon k
   - Birden fazla randevu olduğunda kart içinde kutusuz geçiş okları (ilkinde sağ ok, ortada çift ok, sonda sol ok), dokunmatik kaydırma (`PageView`) ve kart altında yuvarlak sayfa göstergeleri görünür.
 - **Eşit Boyutlu 3 Özet Kart:**
   - **Aktif Tedavi:** Dairesel `%` ilerleme halkası (`_ProgressRing`), tamamlanan/toplam adım sayısı ve plan adı.
-  - **Kalan Ödeme:** Kalan tutar, ödenen tutar ve sıradaki taksit tarihi.
+  - **Kalan Toplam Ödeme:** Başlamış tedavi planlarına ait tüm kalan ödemelerin toplam tutarını gösteren sade, tıklanmayan özet kart (detaylı ödeme/taksit dökümü Tedaviler ekranında, ödeme tahsilat ekranı `/payments` yalnızca Sekreter ve Klinik Müdürü için aktiftir).
   - **Diş Şemam:** 32 üzerinden sağlıklı diş sayısı ve planlı/kayıtlı işlem özeti.
 - **Son Seans Bakım Notu (Akıllı Görünürlük):** Tamamlanan son randevuda hekimin girdiği işlem sonrası bakım talimatı özet kartların altında bilgi şeridi olarak gösterilir:
   - Hastanın bir sonraki aktif randevusu varsa not **sonraki randevu tamamlanana kadar** (`Sonraki randevuya kadar` etiketiyle) Ana Sayfa'da kalır ve yeni randevu bitince otomatik kalkar.

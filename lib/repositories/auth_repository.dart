@@ -17,10 +17,17 @@ class AuthRepository {
     required String password,
   }) async {
     try {
-      await _service.auth.signInWithPassword(
-        email: email.trim(),
-        password: password,
-      );
+      await _service.auth
+          .signInWithPassword(
+            email: email.trim(),
+            password: password,
+          )
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () => throw const NetworkException(
+              'Sunucuya bağlanılamadı (zaman aşımı). İnternet bağlantınızı kontrol edip tekrar deneyin.',
+            ),
+          );
       final profile = await fetchCurrentUserProfile();
       if (profile == null) {
         throw const AuthAppException('Kullanıcı profili yüklenemedi.');
@@ -121,7 +128,13 @@ class AuthRepository {
             '*, roles(id, code, name, description, priority, role_permissions(permissions(code)))',
           )
           .eq('id', uid)
-          .single();
+          .single()
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () => throw const NetworkException(
+              'Profil bilgileri yüklenirken bağlantı zaman aşımına uğradı. Lütfen tekrar deneyin.',
+            ),
+          );
       return UserProfile.fromJson(data);
     } catch (e) {
       throw ErrorMapper.from(e);
