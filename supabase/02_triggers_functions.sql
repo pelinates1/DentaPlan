@@ -978,3 +978,91 @@ DROP TRIGGER IF EXISTS trg_notify_care_note_added ON public.session_notes;
 CREATE TRIGGER trg_notify_care_note_added
 AFTER INSERT OR UPDATE OF post_care_instructions ON public.session_notes
 FOR EACH ROW EXECUTE FUNCTION public.notify_care_note_added();
+
+-- 22. RPC: create_payment_plan_for_treatment (secretary, admin — creates Peşin or equal Taksit plan)
+CREATE OR REPLACE FUNCTION public.create_payment_plan_for_treatment(
+  p_treatment_plan_id UUID,
+  p_installment_count INT DEFAULT 1
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_plan RECORD;
+  v_done_count INT;
+  v_total NUMERIC(10,2);
+  v_payment_plan_id UUID;
+  v_per_installment NUMERIC(10,2);
+  v_remainder NUMERIC(10,2);
+  i INT;
+BEGIN
+  IF NOT public.has_permission('payment:record') THEN
+    RAISE EXCEPTION 'Ödeme planı oluşturma yetkiniz yok.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_installment_count < 1 OR p_installment_count > 12 THEN
+    RAISE EXCEPTION 'Taksit sayısı 1 ile 12 arasında olmalıdır.';
+  END IF;
+
+  SELECT * INTO v_plan FROM public.treatment_plans WHERE id = p_treatment_plan_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Tedavi planı bulunamadı.';
+  END IF;
+
+  SELECT COUNT(*) INTO v_done_count
+  FROM public.treatment_items
+  WHERE plan_id = p_treatment_plan_id AND status = 'completed';
+
+  IF v_done_count = 0 THEN
+    RAISE EXCEPTION 'Henüz tamamlanmış işlem adımı olmayan plan için ödeme planı oluşturulamaz.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.payment_plans WHERE treatment_plan_id = p_treatment_plan_id) THEN
+    RAISE EXCEPTION 'Bu tedavi planı için zaten bir ödeme planı mevcut.';
+  END IF;
+
+  v_total := COALESCE(
+    NULLIF(v_plan.total_cost, 0),
+    (SELECT COALESCE(SUM(unit_price), 0) FROM public.treatment_items WHERE plan_id = p_treatment_plan_id AND status <> 'skipped')
+  );
+
+  IF v_total <= 0 THEN
+    RAISE EXCEPTION 'Ödeme planı tutarı 0 TL''den büyük olmalıdır.';
+  END IF;
+
+  INSERT INTO public.payment_plans (
+    treatment_plan_id, patient_id, clinic_id, total_amount, paid_amount, installment_count, status
+  )
+  VALUES (
+    p_treatment_plan_id, v_plan.patient_id, v_plan.clinic_id, v_total, 0, p_installment_count, 'active'
+  )
+  RETURNING id INTO v_payment_plan_id;
+
+  v_per_installment := FLOOR((v_total / p_installment_count) * 100) / 100;
+  v_remainder := v_total - (v_per_installment * p_installment_count);
+
+  FOR i IN 1..p_installment_count LOOP
+    INSERT INTO public.payment_installments (payment_plan_id, installment_number, due_date, amount, status)
+    VALUES (
+      v_payment_plan_id,
+      i,
+      (CURRENT_DATE + ((i - 1) * INTERVAL '30 days'))::date,
+      CASE WHEN i = 1 THEN v_per_installment + v_remainder ELSE v_per_installment END,
+      'pending'
+    );
+  END LOOP;
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'payment_plan.created',
+    'payment_plans',
+    v_payment_plan_id,
+    jsonb_build_object('treatment_plan_id', p_treatment_plan_id, 'installment_count', p_installment_count, 'total_amount', v_total)
+  );
+
+  RETURN v_payment_plan_id;
+END;
+$$;

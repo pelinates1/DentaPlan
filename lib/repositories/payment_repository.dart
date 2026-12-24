@@ -23,6 +23,24 @@ class PaymentRepository {
     }
   }
 
+  Future<String> createPaymentPlanForTreatment({
+    required String treatmentPlanId,
+    required int installmentCount,
+  }) async {
+    try {
+      final result = await _service.client.rpc(
+        'create_payment_plan_for_treatment',
+        params: {
+          'p_treatment_plan_id': treatmentPlanId,
+          'p_installment_count': installmentCount,
+        },
+      );
+      return result?.toString() ?? '';
+    } catch (e) {
+      throw ErrorMapper.from(e);
+    }
+  }
+
   Future<void> recordInstallmentPayment({
     required String installmentId,
     required PaymentMethod method,

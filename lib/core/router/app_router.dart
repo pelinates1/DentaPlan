@@ -12,6 +12,8 @@ import '../../screens/dashboard/dashboard_screen.dart';
 import '../../screens/explore/explore_screen.dart';
 import '../../screens/notifications/notifications_screen.dart';
 import '../../screens/profile/profile_screen.dart';
+import '../../screens/secretary/secretary_appointments_screen.dart';
+import '../../screens/secretary/secretary_payments_screen.dart';
 import '../../screens/treatments/dentist_treatments_screen.dart';
 import '../../screens/treatments/tooth_chart_screen.dart';
 import '../../screens/treatments/treatment_plans_screen.dart';
@@ -51,11 +53,24 @@ class RouteGuardHelper {
       return '/home';
     }
 
-    if (location.startsWith('/payments') && user.isPatient) {
+    if (location.startsWith('/payments') &&
+        (user.isPatient || user.isDentist)) {
       return '/home';
     }
 
-    if ((location == '/explore' || location == '/profile') && user.isDentist) {
+    if ((location == '/explore' ||
+            location == '/profile' ||
+            location == '/notifications') &&
+        user.isDentist) {
+      return '/home';
+    }
+
+    if ((location == '/explore' ||
+            location.startsWith('/appointments') ||
+            location.startsWith('/treatments') ||
+            location == '/profile' ||
+            location == '/notifications') &&
+        user.isSecretary) {
       return '/home';
     }
 
@@ -110,7 +125,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/home',
-            builder: (_, _) => const DashboardScreen(),
+            builder: (_, _) => const _RoleAwareHomeRoute(),
           ),
           GoRoute(
             path: '/explore',
@@ -131,10 +146,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/payments',
-            builder: (_, _) => const _UpcomingModuleScreen(
-              title: 'Ödemeler',
-              icon: Icons.payments_rounded,
-            ),
+            builder: (_, _) => const SecretaryPaymentsScreen(),
           ),
           GoRoute(
             path: '/clinic/analytics',
@@ -192,6 +204,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+class _RoleAwareHomeRoute extends ConsumerWidget {
+  const _RoleAwareHomeRoute();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userAsync = ref.watch(currentUserProvider);
+    final user = userAsync.valueOrNull;
+    if (userAsync.isLoading && user == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (user != null && user.isSecretary) {
+      return const SecretaryAppointmentsScreen();
+    }
+    return const DashboardScreen();
+  }
+}
 
 class _RoleAwareAppointmentsRoute extends ConsumerWidget {
   const _RoleAwareAppointmentsRoute({

@@ -42,11 +42,19 @@ class DashboardScreen extends ConsumerWidget {
             p.status == TreatmentPlanStatus.inProgress)
         .toList();
 
-    final totalRemaining = payments.fold<double>(
+    final planById = {for (final tp in plans) tp.id: tp};
+    final startedPayments = payments.where((pp) {
+      final tp = planById[pp.treatmentPlanId];
+      if (tp == null) return true;
+      return tp.completedItemsCount > 0 ||
+          tp.items.any((i) => i.status == TreatmentItemStatus.completed);
+    }).toList();
+
+    final totalRemaining = startedPayments.fold<double>(
       0,
       (sum, p) => sum + p.remainingAmount,
     );
-    final totalPaid = payments.fold<double>(
+    final totalPaid = startedPayments.fold<double>(
       0,
       (sum, p) => sum + p.paidAmount,
     );

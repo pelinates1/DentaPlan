@@ -242,6 +242,34 @@ void main() {
         isNull,
       );
     });
+
+    test('redirects secretaries to their 2-page workspace (/home & /payments)', () {
+      expect(
+        RouteGuardHelper.evaluateRedirect(location: '/home', user: secretary),
+        isNull,
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(
+          location: '/payments',
+          user: secretary,
+        ),
+        isNull,
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(
+          location: '/explore',
+          user: secretary,
+        ),
+        '/home',
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(
+          location: '/treatments',
+          user: secretary,
+        ),
+        '/home',
+      );
+    });
   });
 
   group('Domain Models, Formatters & ErrorMapper', () {
