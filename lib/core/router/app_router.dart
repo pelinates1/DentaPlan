@@ -9,6 +9,8 @@ import '../../screens/auth/register_screen.dart';
 import '../../screens/auth/splash_screen.dart';
 import '../../screens/dashboard/dashboard_screen.dart';
 import '../../screens/explore/explore_screen.dart';
+import '../../screens/treatments/tooth_chart_screen.dart';
+import '../../screens/treatments/treatment_plans_screen.dart';
 import '../../widgets/responsive_scaffold.dart';
 import '../../widgets/role_badge.dart';
 import '../constants/rbac_constants.dart';
@@ -101,10 +103,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/treatments',
-            builder: (_, _) => const _UpcomingModuleScreen(
-              title: 'Tedaviler',
-              icon: Icons.medical_services_rounded,
-            ),
+            builder: (_, _) => const TreatmentPlansScreen(),
           ),
           GoRoute(
             path: '/payments',
@@ -160,18 +159,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/treatments/:id',
-        builder: (_, _) => const _UpcomingModuleScreen(
-          title: 'Tedavi Planı Detayı',
-          icon: Icons.medical_services_outlined,
-          showBack: true,
+        builder: (_, state) => TreatmentPlansScreen(
+          initialPlanId: state.pathParameters['id'],
         ),
       ),
       GoRoute(
         path: '/teeth/:patientId',
-        builder: (_, _) => const _UpcomingModuleScreen(
-          title: 'Diş Şemam (Odontogram)',
-          icon: Icons.grid_view_rounded,
-          showBack: true,
+        builder: (_, state) => ToothChartScreen(
+          patientId: state.pathParameters['patientId'] ?? '',
         ),
       ),
     ],
