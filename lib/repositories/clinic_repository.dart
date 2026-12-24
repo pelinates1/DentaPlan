@@ -106,6 +106,25 @@ class ClinicRepository {
     }
   }
 
+  Future<Map<String, Map<String, int>>> fetchPopularityCounts() async {
+    try {
+      final data = await _service.client.rpc('get_popularity_counts');
+      if (data is Map<String, dynamic>) {
+        final rawDocs =
+            (data['doctor_visits'] as Map<String, dynamic>?) ?? const {};
+        final rawClinics =
+            (data['clinic_visits'] as Map<String, dynamic>?) ?? const {};
+        return {
+          'doctors': rawDocs.map((k, v) => MapEntry(k, (v as num).toInt())),
+          'clinics': rawClinics.map((k, v) => MapEntry(k, (v as num).toInt())),
+        };
+      }
+      return const {'doctors': {}, 'clinics': {}};
+    } catch (_) {
+      return const {'doctors': {}, 'clinics': {}};
+    }
+  }
+
   Future<List<UserProfile>> fetchPatients() async {
     try {
       final rows = await _service.client

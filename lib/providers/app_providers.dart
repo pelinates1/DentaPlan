@@ -125,6 +125,11 @@ final proceduresProvider = FutureProvider<List<DentalProcedure>>((ref) {
   return ref.watch(clinicRepositoryProvider).fetchProcedures();
 });
 
+final popularityCountsProvider =
+    FutureProvider<Map<String, Map<String, int>>>((ref) {
+  return ref.watch(clinicRepositoryProvider).fetchPopularityCounts();
+});
+
 // --- Medical Profile & Odontogram ---
 final patientMedicalProfileProvider =
     FutureProvider.family<PatientMedicalProfile?, String>((ref, userId) {
@@ -179,4 +184,13 @@ final notificationsStreamProvider =
 final unreadNotificationsCountProvider = Provider<int>((ref) {
   final items = ref.watch(notificationsStreamProvider).valueOrNull ?? const [];
   return items.where((n) => !n.isRead).length;
+});
+
+// --- Patient's Own Star Ratings ---
+final myRatingsProvider = FutureProvider<MyStarRatings>((ref) async {
+  final user = ref.watch(currentUserProvider).valueOrNull;
+  if (user == null || !SupabaseConfig.isConfigured) {
+    return const MyStarRatings();
+  }
+  return ref.watch(communicationRepositoryProvider).fetchMyRatings(user.id);
 });

@@ -79,6 +79,19 @@ class DentistReview extends Equatable {
   List<Object?> get props => [id, rating, comment, createdAt];
 }
 
+class MyStarRatings extends Equatable {
+  const MyStarRatings({
+    this.doctorRatings = const {},
+    this.clinicRatings = const {},
+  });
+
+  final Map<String, int> doctorRatings;
+  final Map<String, int> clinicRatings;
+
+  @override
+  List<Object?> get props => [doctorRatings, clinicRatings];
+}
+
 class AuditLog extends Equatable {
   const AuditLog({
     required this.id,

@@ -161,7 +161,7 @@ CREATE TRIGGER trg_sync_treatment_plan_totals
 AFTER INSERT OR UPDATE OR DELETE ON public.treatment_items
 FOR EACH ROW EXECUTE FUNCTION public.sync_treatment_plan_totals();
 
--- 8. Trigger: recalculate dentist rating average on new review
+-- 8. Trigger: recalculate dentist & clinic rating averages on review insert/update/delete
 CREATE OR REPLACE FUNCTION public.update_dentist_rating_stats()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -170,15 +170,43 @@ SET search_path = public
 AS $$
 DECLARE
   v_dentist_id UUID;
+  v_clinic_id UUID;
 BEGIN
   v_dentist_id := COALESCE(NEW.dentist_id, OLD.dentist_id);
+  v_clinic_id := COALESCE(NEW.clinic_id, OLD.clinic_id);
 
-  UPDATE public.dentist_profiles
-  SET
-    rating_avg = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM public.reviews WHERE dentist_id = v_dentist_id), 0),
-    rating_count = (SELECT COUNT(*) FROM public.reviews WHERE dentist_id = v_dentist_id),
-    updated_at = now()
-  WHERE user_id = v_dentist_id;
+  IF v_dentist_id IS NOT NULL THEN
+    UPDATE public.dentist_profiles
+    SET
+      rating_avg = COALESCE((
+        SELECT ROUND(AVG(rating)::numeric, 2)
+        FROM public.reviews
+        WHERE dentist_id = v_dentist_id AND rating IS NOT NULL
+      ), 0),
+      rating_count = (
+        SELECT COUNT(*)
+        FROM public.reviews
+        WHERE dentist_id = v_dentist_id AND rating IS NOT NULL
+      ),
+      updated_at = now()
+    WHERE user_id = v_dentist_id;
+  END IF;
+
+  IF v_clinic_id IS NOT NULL THEN
+    UPDATE public.clinics
+    SET
+      rating_avg = COALESCE((
+        SELECT ROUND(AVG(clinic_rating)::numeric, 2)
+        FROM public.reviews
+        WHERE clinic_id = v_clinic_id AND clinic_rating IS NOT NULL
+      ), 0),
+      rating_count = (
+        SELECT COUNT(*)
+        FROM public.reviews
+        WHERE clinic_id = v_clinic_id AND clinic_rating IS NOT NULL
+      )
+    WHERE id = v_clinic_id;
+  END IF;
 
   RETURN COALESCE(NEW, OLD);
 END;
@@ -710,3 +738,122 @@ CREATE TRIGGER trg_appointments_conflict_guard
   ON public.appointments
   FOR EACH ROW
   EXECUTE FUNCTION public.trg_check_appointment_conflicts();
+
+-- 17. RPC: upsert_star_rating (verified post-visit star rating for doctor or clinic, updatable later)
+CREATE OR REPLACE FUNCTION public.upsert_star_rating(
+  p_target_type TEXT,
+  p_target_id UUID,
+  p_stars INT
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_appt RECORD;
+  v_existing_id UUID;
+BEGIN
+  IF v_uid IS NULL OR NOT public.is_active_user() THEN
+    RAISE EXCEPTION 'Puan vermek için aktif oturum gereklidir.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_stars < 1 OR p_stars > 5 THEN
+    RAISE EXCEPTION 'Puan 1 ile 5 yıldız arasında olmalıdır.';
+  END IF;
+
+  IF p_target_type = 'doctor' THEN
+    SELECT a.id, a.dentist_id, a.clinic_id INTO v_appt
+    FROM public.appointments a
+    WHERE a.patient_id = v_uid
+      AND a.dentist_id = p_target_id
+      AND a.status = 'completed'
+    ORDER BY a.scheduled_at DESC
+    LIMIT 1;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Yalnızca tamamlanan randevunuz sonrası doktora puan verebilirsiniz.' USING ERRCODE = '42501';
+    END IF;
+
+    SELECT r.id INTO v_existing_id
+    FROM public.reviews r
+    WHERE r.patient_id = v_uid AND r.dentist_id = p_target_id
+    ORDER BY r.created_at DESC
+    LIMIT 1;
+
+    IF v_existing_id IS NOT NULL THEN
+      UPDATE public.reviews
+      SET rating = p_stars, clinic_id = COALESCE(clinic_id, v_appt.clinic_id)
+      WHERE id = v_existing_id;
+    ELSE
+      INSERT INTO public.reviews (appointment_id, patient_id, dentist_id, clinic_id, rating, comment)
+      VALUES (v_appt.id, v_uid, v_appt.dentist_id, v_appt.clinic_id, p_stars, '')
+      ON CONFLICT (appointment_id) DO UPDATE
+        SET rating = EXCLUDED.rating, clinic_id = COALESCE(public.reviews.clinic_id, EXCLUDED.clinic_id);
+    END IF;
+
+  ELSIF p_target_type = 'clinic' THEN
+    SELECT a.id, a.dentist_id, a.clinic_id INTO v_appt
+    FROM public.appointments a
+    WHERE a.patient_id = v_uid
+      AND a.clinic_id = p_target_id
+      AND a.status = 'completed'
+    ORDER BY a.scheduled_at DESC
+    LIMIT 1;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Yalnızca tamamlanan randevunuz sonrası kliniğe puan verebilirsiniz.' USING ERRCODE = '42501';
+    END IF;
+
+    SELECT r.id INTO v_existing_id
+    FROM public.reviews r
+    WHERE r.patient_id = v_uid AND r.clinic_id = p_target_id
+    ORDER BY r.created_at DESC
+    LIMIT 1;
+
+    IF v_existing_id IS NOT NULL THEN
+      UPDATE public.reviews
+      SET clinic_rating = p_stars
+      WHERE id = v_existing_id;
+    ELSE
+      INSERT INTO public.reviews (appointment_id, patient_id, dentist_id, clinic_id, clinic_rating, comment)
+      VALUES (v_appt.id, v_uid, v_appt.dentist_id, v_appt.clinic_id, p_stars, '')
+      ON CONFLICT (appointment_id) DO UPDATE
+        SET clinic_rating = EXCLUDED.clinic_rating, clinic_id = EXCLUDED.clinic_id;
+    END IF;
+
+  ELSE
+    RAISE EXCEPTION 'Geçersiz puanlama hedefi.';
+  END IF;
+END;
+$$;
+
+-- 18. RPC: get_popularity_counts (returns aggregate completed visit counts per doctor & clinic, no PII)
+CREATE OR REPLACE FUNCTION public.get_popularity_counts()
+RETURNS JSONB
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object(
+    'doctor_visits', COALESCE((
+      SELECT jsonb_object_agg(dentist_id::text, cnt)
+      FROM (
+        SELECT dentist_id, COUNT(*)::int AS cnt
+        FROM public.appointments
+        WHERE status = 'completed'
+        GROUP BY dentist_id
+      ) d
+    ), '{}'::jsonb),
+    'clinic_visits', COALESCE((
+      SELECT jsonb_object_agg(clinic_id::text, cnt)
+      FROM (
+        SELECT clinic_id, COUNT(*)::int AS cnt
+        FROM public.appointments
+        WHERE status = 'completed'
+        GROUP BY clinic_id
+      ) c
+    ), '{}'::jsonb)
+  );
+$$;

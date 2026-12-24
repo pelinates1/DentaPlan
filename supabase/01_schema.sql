@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS public.clinics (
   address TEXT NOT NULL DEFAULT '',
   phone VARCHAR(30) NOT NULL DEFAULT '',
   working_hours VARCHAR(120) NOT NULL DEFAULT 'Pzt-Cmt 09:00 - 18:00',
+  rating_avg NUMERIC(3,2) NOT NULL DEFAULT 0.00 CHECK (rating_avg >= 0 AND rating_avg <= 5),
+  rating_count INT NOT NULL DEFAULT 0 CHECK (rating_count >= 0),
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -251,10 +253,13 @@ CREATE TABLE IF NOT EXISTS public.reviews (
   appointment_id UUID NOT NULL UNIQUE REFERENCES public.appointments(id) ON DELETE CASCADE,
   patient_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   dentist_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  rating INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  clinic_id UUID REFERENCES public.clinics(id) ON DELETE CASCADE,
+  rating INT CHECK (rating IS NULL OR rating BETWEEN 1 AND 5),
+  clinic_rating INT CHECK (clinic_rating IS NULL OR clinic_rating BETWEEN 1 AND 5),
   comment TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (patient_id <> dentist_id)
+  CHECK (patient_id <> dentist_id),
+  CHECK (rating IS NOT NULL OR clinic_rating IS NOT NULL)
 );
 
 -- 19. audit_logs

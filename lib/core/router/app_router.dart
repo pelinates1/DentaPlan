@@ -8,6 +8,7 @@ import '../../screens/auth/login_screen.dart';
 import '../../screens/auth/register_screen.dart';
 import '../../screens/auth/splash_screen.dart';
 import '../../screens/dashboard/dashboard_screen.dart';
+import '../../screens/explore/explore_screen.dart';
 import '../../widgets/responsive_scaffold.dart';
 import '../../widgets/role_badge.dart';
 import '../constants/rbac_constants.dart';
@@ -89,10 +90,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/explore',
-            builder: (_, _) => const _UpcomingModuleScreen(
-              title: 'Keşfet',
-              icon: Icons.search_rounded,
-            ),
+            builder: (_, _) => const ExploreScreen(),
           ),
           GoRoute(
             path: '/appointments',

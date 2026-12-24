@@ -9,7 +9,7 @@
 - **FR-01.4:** Kullanıcı giriş ekranında **Beni Hatırla** seçeneğiyle e-posta ve şifre bilgilerini cihazda saklayabilir, şifre sıfırlama bağlantısı isteyebilir ve güvenli çıkış yapabilir; doğrulama/hata uyarıları doğrudan ekran başlığının hemen altında gösterilir.
 
 ### FR-02: Klinik, Diş Hekimi ve İşlem Kataloğu
-- **FR-02.1:** Tüm roller aktif klinikleri, aktif diş hekimlerini (uzmanlık, klinik, puan filtresiyle) ve tedavi/işlem kataloğunu arayabilir ve inceleyebilir.
+- **FR-02.1:** Tüm roller **Keşfet** ekranında aktif diş hekimlerini ve klinikleri arayabilir; **En Yüksek Puan**, **En Düşük Puan** ve gerçek tamamlanan hasta ziyaret sayısına göre **En Çok Tercih Edilen** seçenekleriyle sıralayabilir.
 - **FR-02.2:** Hekim detay ekranında uzmanlık, deneyim yılı, bağlı klinik, ortalama puan, hasta yorumları ve "Randevu Al" aksiyonu bulunur.
 - **FR-02.3:** Yalnızca `admin` yeni klinik, tedavi kategorisi ve işlem ekleyebilir/düzenleyebilir.
 
@@ -35,7 +35,7 @@
 
 ### FR-07: Canlı Bildirimler ve Hekim Değerlendirmeleri
 - **FR-07.1:** Randevu onayı, yeni tedavi planı, seans bakım notu, tahsilat ve rol değişikliklerinde kullanıcıya gerçek zamanlı (Supabase Realtime) uygulama içi bildirim oluşturulur.
-- **FR-07.2:** Yalnızca `completed` durumundaki randevusunun ardından hasta, ilgili diş hekimine 1–5 yıldız puan ve yorum yazabilir (randevu başına en fazla 1 değerlendirme).
+- **FR-07.2:** Yalnızca `completed` durumundaki randevusunun ardından hasta, ilgili diş hekimine ve kliniğe 1–5 yıldız puan verebilir ve verdiği yıldızı sonradan güncelleyebilir; her puanlama doktor ve klinik ortalama yıldızını otomatik günceller.
 
 ### FR-08: Klinik Analitiği ve Personel / Rol Yönetimi
 - **FR-08.1:** `secretary` ve `admin`, KPI kartları (toplam hasta, aylık randevu, tamamlanan tedavi, toplam tahsilat, bekleyen alacak), kategori dağılımı grafiği (`fl_chart`) ve son denetim kayıtlarını (`audit_logs`) görüntüler.

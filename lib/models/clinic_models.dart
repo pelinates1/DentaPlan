@@ -9,6 +9,8 @@ class Clinic extends Equatable {
     this.address = '',
     this.phone = '',
     this.workingHours = 'Pzt-Cmt 09:00 - 18:00',
+    this.ratingAvg = 0,
+    this.ratingCount = 0,
     this.isActive = true,
   });
 
@@ -19,6 +21,8 @@ class Clinic extends Equatable {
   final String address;
   final String phone;
   final String workingHours;
+  final double ratingAvg;
+  final int ratingCount;
   final bool isActive;
 
   factory Clinic.fromJson(Map<String, dynamic> json) {
@@ -30,12 +34,23 @@ class Clinic extends Equatable {
       address: json['address'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
       workingHours: json['working_hours'] as String? ?? '',
+      ratingAvg: (json['rating_avg'] as num?)?.toDouble() ?? 0.0,
+      ratingCount: (json['rating_count'] as num?)?.toInt() ?? 0,
       isActive: json['is_active'] as bool? ?? true,
     );
   }
 
   @override
-  List<Object?> get props => [id, name, city, district, phone, isActive];
+  List<Object?> get props => [
+        id,
+        name,
+        city,
+        district,
+        phone,
+        ratingAvg,
+        ratingCount,
+        isActive,
+      ];
 }
 
 class TreatmentCategory extends Equatable {

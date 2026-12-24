@@ -73,7 +73,7 @@ erDiagram
 - **`permissions(id, code UNIQUE, module, description)`**
 - **`role_permissions(role_id FK, permission_id FK, assigned_at)`** — PK `(role_id, permission_id)`
 - **`users(id PK FK auth.users, email UNIQUE, full_name, phone, avatar_url, role_id FK, clinic_id FK nullable, status CHECK(active/suspended/banned), created_at, updated_at)`**
-- **`clinics(id, name, city, district, address, phone, working_hours, is_active, created_at)`**
+- **`clinics(id, name, city, district, address, phone, working_hours, rating_avg, rating_count, is_active, created_at)`**
 - **`dentist_profiles(user_id PK FK users, clinic_id FK clinics, specialty, license_number UNIQUE, bio, experience_years, rating_avg, rating_count, working_days, is_accepting_patients, updated_at)`**
 - **`patient_profiles(user_id PK FK users, birth_date, blood_type, allergies, chronic_conditions, emergency_contact_name, emergency_contact_phone, notes, updated_at)`**
 - **`treatment_categories(id, name UNIQUE, slug UNIQUE, icon_name, color_hex, is_active, created_at)`**
@@ -86,7 +86,7 @@ erDiagram
 - **`payment_plans(id, treatment_plan_id UNIQUE FK, patient_id FK, clinic_id FK, total_amount NUMERIC(10,2), paid_amount NUMERIC(10,2), installment_count INT, status CHECK(active/completed/overdue/cancelled), created_at, updated_at)`**
 - **`payment_installments(id, payment_plan_id FK, installment_number INT, due_date DATE, amount NUMERIC(10,2), paid_amount NUMERIC(10,2), payment_method CHECK(cash/card/bank_transfer/online), status CHECK(pending/paid/overdue), paid_at, recorded_by FK users, created_at)`**
 - **`notifications(id, user_id FK, type, title, body, related_entity_id, is_read, created_at)`**
-- **`reviews(id, appointment_id UNIQUE FK, patient_id FK, dentist_id FK, rating INT CHECK(1..5), comment, created_at)`**
+- **`reviews(id, appointment_id UNIQUE FK, patient_id FK, dentist_id FK, clinic_id FK nullable, rating INT CHECK(1..5), clinic_rating INT CHECK(1..5), comment, created_at)`**
 - **`audit_logs(id, actor_id FK, action, entity_type, entity_id, metadata JSONB, created_at)`**
 
 ---
@@ -96,10 +96,12 @@ erDiagram
 1. **`handle_new_auth_user` (Trigger):** Yeni kayıt olan her kullanıcıya otomatik `patient` rolü ve boş `patient_profiles` kaydı oluşturur (istemciden ayrıcalıklı rol enjeksiyonunu engeller).
 2. **`prevent_privilege_escalation` (Trigger):** Admin olmayan kullanıcıların `users.role_id` veya `users.status` alanlarını doğrudan değiştirmesini engeller.
 3. **`sync_treatment_plan_totals` (Trigger):** `treatment_items` ekleme/güncelleme/silme işlemlerinde `treatment_plans.total_cost`, `total_items_count` ve `completed_items_count` alanlarını otomatik senkronize eder.
-4. **`update_dentist_rating_stats` (Trigger):** Yeni değerlendirmede `dentist_profiles.rating_avg` ve `rating_count` değerlerini günceller.
+4. **`update_dentist_rating_stats` (Trigger):** Yeni puanlama veya puan güncellemesinde hem `dentist_profiles` hem de `clinics` tablolarındaki `rating_avg` ve `rating_count` değerlerini otomatik günceller.
 5. **`approve_treatment_plan(p_plan_id, p_installment_count)` (RPC):** Hasta planı onayladığında planı `in_progress` yapar, otomatik `payment_plans` ve eşit bölünmüş `payment_installments` satırlarını oluşturur, hekime bildirim ve `audit_logs` yazar.
 6. **`complete_treatment_item(p_item_id, p_tooth_status)` (RPC):** Hekim işlem kalemini tamamlar, bağlı dişin odontogram kaydını günceller, tüm kalemler bittiyse planı `completed` yapar ve hastaya bildirim gönderir.
 7. **`record_installment_payment(p_installment_id, p_method)` (RPC):** Sekreter veya Klinik Müdürü taksit tahsilatı kaydedip hastanın borcundan düşer; `payment_plans.paid_amount` ve `status` atomik güncellenir, `audit_logs` ve bildirim oluşur.
 8. **`admin_assign_staff_profile` / `admin_update_user_role` / `admin_update_user_status` / `get_clinic_analytics` (RPC):** Yalnızca yetkili rollerin çağırabildiği güvenli sunucu fonksiyonlarıdır.
 9. **`get_doctor_booked_slots(p_dentist_id, p_day_start, p_day_end)` (RPC):** Seçilen hekimin o günkü dolu saatlerini hasta kişisel verisi paylaşmadan güvenli biçimde döndürür.
 10. **`trg_check_appointment_conflicts` (Trigger):** Aynı doktorun aynı saatine çift kayıt, hastanın aynı saatte çakışan randevu alması ve hastanın aynı gün içinde aynı doktora veya aynı bölüme ikinci aktif randevu oluşturmasını veritabanı düzeyinde engeller.
+11. **`upsert_star_rating(p_target_type, p_target_id, p_stars)` (RPC):** Yalnızca tamamlanan randevusu bulunan hastanın ilgili doktor veya kliniğe 1–5 yıldız vermesini ve mevcut puanını sonradan güncellemesini güvenli biçimde yürütür.
+12. **`get_popularity_counts()` (RPC):** Hasta gizliliğini koruyarak her doktor ve klinik için tamamlanan toplam ziyaret sayılarını döndürür (**En Çok Tercih Edilen** sıralaması).

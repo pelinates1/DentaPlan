@@ -87,6 +87,84 @@ class CommunicationRepository {
     }
   }
 
+  Future<MyStarRatings> fetchMyRatings(String patientId) async {
+    try {
+      final rows = await _service.client
+          .from('reviews')
+          .select('dentist_id, rating, clinic_id, clinic_rating, created_at')
+          .eq('patient_id', patientId)
+          .order('created_at', ascending: false);
+
+      final doctorMap = <String, int>{};
+      final clinicMap = <String, int>{};
+
+      for (final raw in rows as List) {
+        final row = raw as Map<String, dynamic>;
+        final dentistId = row['dentist_id'] as String?;
+        final rating = (row['rating'] as num?)?.toInt();
+        if (dentistId != null &&
+            rating != null &&
+            !doctorMap.containsKey(dentistId)) {
+          doctorMap[dentistId] = rating;
+        }
+        final clinicId = row['clinic_id'] as String?;
+        final clinicRating = (row['clinic_rating'] as num?)?.toInt();
+        if (clinicId != null &&
+            clinicRating != null &&
+            !clinicMap.containsKey(clinicId)) {
+          clinicMap[clinicId] = clinicRating;
+        }
+      }
+
+      return MyStarRatings(
+        doctorRatings: doctorMap,
+        clinicRatings: clinicMap,
+      );
+    } catch (_) {
+      // Graceful fallback if clinic_id/clinic_rating columns are not yet migrated
+      try {
+        final rows = await _service.client
+            .from('reviews')
+            .select('dentist_id, rating, created_at')
+            .eq('patient_id', patientId)
+            .order('created_at', ascending: false);
+        final doctorMap = <String, int>{};
+        for (final raw in rows as List) {
+          final row = raw as Map<String, dynamic>;
+          final dentistId = row['dentist_id'] as String?;
+          final rating = (row['rating'] as num?)?.toInt();
+          if (dentistId != null &&
+              rating != null &&
+              !doctorMap.containsKey(dentistId)) {
+            doctorMap[dentistId] = rating;
+          }
+        }
+        return MyStarRatings(doctorRatings: doctorMap);
+      } catch (e) {
+        throw ErrorMapper.from(e);
+      }
+    }
+  }
+
+  Future<void> upsertStarRating({
+    required String targetType,
+    required String targetId,
+    required int stars,
+  }) async {
+    try {
+      await _service.client.rpc(
+        'upsert_star_rating',
+        params: {
+          'p_target_type': targetType,
+          'p_target_id': targetId,
+          'p_stars': stars,
+        },
+      );
+    } catch (e) {
+      throw ErrorMapper.from(e);
+    }
+  }
+
   Future<void> submitReview({
     required String appointmentId,
     required String dentistId,

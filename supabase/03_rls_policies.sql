@@ -224,6 +224,10 @@ CREATE POLICY "reviews_insert_completed_patient" ON public.reviews
         AND a.status = 'completed'
     )
   );
+CREATE POLICY "reviews_update_own" ON public.reviews
+  FOR UPDATE TO authenticated
+  USING (public.is_active_user() AND patient_id = auth.uid())
+  WITH CHECK (public.is_active_user() AND patient_id = auth.uid());
 
 -- 19. audit_logs (append-only, strictly readable by secretary & admin)
 CREATE POLICY "audit_logs_read_managers" ON public.audit_logs
