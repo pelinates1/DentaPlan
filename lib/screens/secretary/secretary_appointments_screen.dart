@@ -171,8 +171,13 @@ class _SecretaryAppointmentsScreenState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final user = ref.watch(currentUserProvider).valueOrNull;
+    final myClinicId = user?.clinicId;
     final appointmentsAsync = ref.watch(appointmentsProvider);
-    final allAppts = appointmentsAsync.valueOrNull ?? const <Appointment>[];
+    final rawAppts = appointmentsAsync.valueOrNull ?? const <Appointment>[];
+    final allAppts = (myClinicId != null && myClinicId.isNotEmpty)
+        ? rawAppts.where((a) => a.clinicId == myClinicId).toList()
+        : rawAppts;
     final today = DateTime.now();
     final isAfterApprovalCutoff = today.hour >= 17;
 

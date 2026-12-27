@@ -406,6 +406,9 @@ BEGIN
   END IF;
 
   SELECT * INTO v_plan FROM public.payment_plans WHERE id = v_inst.payment_plan_id FOR UPDATE;
+  IF public.current_user_role() = 'secretary' AND v_plan.clinic_id <> public.current_user_clinic_id() THEN
+    RAISE EXCEPTION 'Yalnızca görevli olduğunuz kliniğin ödeme tahsilatını yapabilirsiniz.' USING ERRCODE = '42501';
+  END IF;
 
   UPDATE public.payment_installments
   SET
@@ -1009,6 +1012,9 @@ BEGIN
   SELECT * INTO v_plan FROM public.treatment_plans WHERE id = p_treatment_plan_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Tedavi planı bulunamadı.';
+  END IF;
+  IF public.current_user_role() = 'secretary' AND v_plan.clinic_id <> public.current_user_clinic_id() THEN
+    RAISE EXCEPTION 'Yalnızca görevli olduğunuz kliniğin ödeme planlarını oluşturabilirsiniz.' USING ERRCODE = '42501';
   END IF;
 
   SELECT COUNT(*) INTO v_done_count

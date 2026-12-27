@@ -92,6 +92,7 @@ class PaymentPlan extends Equatable {
     required this.treatmentPlanId,
     required this.patientId,
     required this.totalAmount,
+    this.clinicId = '',
     this.paidAmount = 0,
     this.installmentCount = 1,
     this.status = 'active',
@@ -103,6 +104,7 @@ class PaymentPlan extends Equatable {
   final String id;
   final String treatmentPlanId;
   final String patientId;
+  final String clinicId;
   final double totalAmount;
   final double paidAmount;
   final int installmentCount;
@@ -124,6 +126,7 @@ class PaymentPlan extends Equatable {
       id: json['id'] as String? ?? '',
       treatmentPlanId: json['treatment_plan_id'] as String? ?? '',
       patientId: json['patient_id'] as String? ?? '',
+      clinicId: json['clinic_id'] as String? ?? '',
       totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0,
       paidAmount: (json['paid_amount'] as num?)?.toDouble() ?? 0,
       installmentCount: (json['installment_count'] as num?)?.toInt() ?? 1,

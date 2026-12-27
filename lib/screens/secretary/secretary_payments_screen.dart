@@ -462,11 +462,22 @@ class _SecretaryPaymentsScreenState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final user = ref.watch(currentUserProvider).valueOrNull;
+    final myClinicId = user?.clinicId;
     final paymentsAsync = ref.watch(paymentPlansProvider);
     final plansAsync = ref.watch(treatmentPlansProvider);
 
-    final paymentPlans = paymentsAsync.valueOrNull ?? const <PaymentPlan>[];
-    final treatmentPlans = plansAsync.valueOrNull ?? const <TreatmentPlan>[];
+    final rawPayments = paymentsAsync.valueOrNull ?? const <PaymentPlan>[];
+    final rawTreatments = plansAsync.valueOrNull ?? const <TreatmentPlan>[];
+
+    final paymentPlans = (myClinicId != null && myClinicId.isNotEmpty)
+        ? rawPayments
+            .where((pp) => pp.clinicId.isEmpty || pp.clinicId == myClinicId)
+            .toList()
+        : rawPayments;
+    final treatmentPlans = (myClinicId != null && myClinicId.isNotEmpty)
+        ? rawTreatments.where((tp) => tp.clinicId == myClinicId).toList()
+        : rawTreatments;
 
     final treatmentById = {for (final tp in treatmentPlans) tp.id: tp};
     final existingTreatmentIds =
