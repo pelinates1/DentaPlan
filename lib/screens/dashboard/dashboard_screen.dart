@@ -228,13 +228,11 @@ class _PatientHomeBodyState extends ConsumerState<_PatientHomeBody> {
         }
       }
       if (matchedNote != null) {
-        final hasNextAppt = widget.upcomingAppointments.any((a) {
-          final endEst = a.scheduledAt
-              .toLocal()
-              .add(Duration(minutes: a.durationMinutes));
-          return a.scheduledAt.isAfter(lastCompleted.scheduledAt) &&
-              endEst.isAfter(now);
-        });
+        final hasNextAppt = widget.upcomingAppointments.any(
+          (a) =>
+              a.scheduledAt.isAfter(lastCompleted.scheduledAt) &&
+              !a.isMissedWindow,
+        );
 
         if (hasNextAppt) {
           latestCareNote = matchedNote.postCareInstructions.trim();

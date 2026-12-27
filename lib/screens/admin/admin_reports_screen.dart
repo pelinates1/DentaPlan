@@ -126,12 +126,15 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
 
     final analyticsAsync = ref.watch(clinicAnalyticsProvider);
     final paymentsAsync = ref.watch(paymentPlansProvider);
+    final treatmentPlansAsync = ref.watch(treatmentPlansProvider);
     final appointmentsAsync = ref.watch(appointmentsProvider);
     final staffAsync = ref.watch(staffMembersProvider);
     final auditsAsync = ref.watch(weeklyAuditLogsProvider);
 
     final analytics = analyticsAsync.valueOrNull ?? const ClinicAnalyticsSummary();
     final payments = paymentsAsync.valueOrNull ?? const <PaymentPlan>[];
+    final treatmentPlans =
+        treatmentPlansAsync.valueOrNull ?? const <TreatmentPlan>[];
     final appointments = appointmentsAsync.valueOrNull ?? const <Appointment>[];
     final staff = staffAsync.valueOrNull ?? const <StaffMember>[];
     final audits = auditsAsync.valueOrNull ?? const <AuditLog>[];
@@ -185,9 +188,34 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
     final activeSecretaries =
         staff.where((s) => s.isSecretary && s.isActive).length;
 
-    final pendingReceivables = payments.isNotEmpty
-        ? payments.fold<double>(0, (s, p) => s + p.remainingAmount)
-        : analytics.pendingReceivables;
+    // Match Secretary Ödemeler exact formula:
+    // started payment plans' remaining + started treatment plans without payment plan yet
+    final tpById = {for (final tp in treatmentPlans) tp.id: tp};
+    final existingPpTpIds = payments.map((pp) => pp.treatmentPlanId).toSet();
+    double computedPending = 0;
+    for (final pp in payments) {
+      final tp = tpById[pp.treatmentPlanId];
+      if (tp != null &&
+          tp.completedItemsCount == 0 &&
+          !tp.items.any((i) => i.status == TreatmentItemStatus.completed)) {
+        continue;
+      }
+      computedPending += pp.remainingAmount;
+    }
+    for (final tp in treatmentPlans) {
+      if (existingPpTpIds.contains(tp.id)) continue;
+      final hasDone = tp.completedItemsCount > 0 ||
+          tp.items.any((i) => i.status == TreatmentItemStatus.completed);
+      if (!hasDone || tp.status == TreatmentPlanStatus.cancelled) continue;
+      final total = tp.totalCost > 0
+          ? tp.totalCost
+          : tp.items.fold<double>(0, (s, i) => s + i.unitPrice);
+      if (total > 0) computedPending += total;
+    }
+    final pendingReceivables =
+        (payments.isNotEmpty || treatmentPlans.isNotEmpty)
+            ? computedPending
+            : analytics.pendingReceivables;
 
     final isWide = MediaQuery.sizeOf(context).width >= 860;
     final hPad = isWide ? 28.0 : 16.0;
@@ -541,6 +569,7 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
         onRefresh: () async {
           ref.invalidate(clinicAnalyticsProvider);
           ref.invalidate(paymentPlansProvider);
+          ref.invalidate(treatmentPlansProvider);
           ref.invalidate(appointmentsProvider);
           ref.invalidate(staffMembersProvider);
           ref.invalidate(weeklyAuditLogsProvider);
