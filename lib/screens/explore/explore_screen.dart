@@ -581,12 +581,19 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         final d = doctors[i];
         final canRate = isPatient && completedDoctorIds.contains(d.userId);
         final myStars = myDoctorRatings[d.userId];
+        final metaParts = <String>[
+          if (d.clinicName.isNotEmpty)
+            d.clinicName
+          else if (d.workingDays.isNotEmpty)
+            d.workingDays,
+          if (d.experienceYears > 0) '${d.experienceYears} yıl deneyim',
+        ];
         return Padding(
           padding: EdgeInsets.only(bottom: i < doctors.length - 1 ? 12 : 0),
           child: _RatingStripCard(
             title: d.fullName,
             accentLine: d.specialty,
-            metaLine: d.clinicName.isNotEmpty ? d.clinicName : d.workingDays,
+            metaLine: metaParts.join(' · '),
             ratingAvg: d.ratingAvg,
             ratingCount: d.ratingCount,
             isDark: isDark,

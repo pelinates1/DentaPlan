@@ -10,7 +10,7 @@ Bu modül, hastaların aktif diş hekimlerini ve klinikleri arayıp puan/tercih 
   - **En Yüksek Puan:** Ortalama yıldız puanına göre yüksekten düşüğe.
   - **En Düşük Puan:** Ortalama yıldız puanına göre düşükten yükseğe.
   - **En Çok Tercih Edilen:** Yalnızca oy sayısına değil, `get_popularity_counts()` RPC üzerinden o doktor veya kliniğe gidip randevusunu tamamlamış gerçek hasta ziyaret sayısına göre sıralar.
-- **Yatay Puan Şerit Kartları:** Sol kobalt-buz mavisi gradyan blokta ortalama yıldız puanı ve oy sayısı, ortada hekim/klinik bilgileri ile 5 yıldızlı görsel ortalama, sağda ise puanlama durumu gösterilir.
+- **Yatay Puan Şerit Kartları:** Sol kobalt-buz mavisi gradyan blokta ortalama yıldız puanı ve oy sayısı, ortada hekim/klinik bilgileri (uzmanlık, bağlı klinik ve deneyim yılı) ile 5 yıldızlı görsel ortalama, sağda ise puanlama durumu gösterilir.
 
 ## 3. Doğrulanmış Yıldız Puanlama ve Sunucu Koruması
 - **Yalnızca Tamamlanan Randevu Kuralı:** `upsert_star_rating(p_target_type, p_target_id, p_stars)` RPC ve RLS politikaları, yalnızca ilgili doktor veya klinikte `completed` durumunda randevusu olan hastaların 1–5 yıldız verebilmesini garanti eder.

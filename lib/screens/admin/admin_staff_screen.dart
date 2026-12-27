@@ -907,11 +907,13 @@ class _AddStaffDialogState extends ConsumerState<_AddStaffDialog> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      flex: 1,
+                      flex: 2,
                       child: TextField(
                         controller: _expCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Yıl'),
+                        decoration: const InputDecoration(
+                          labelText: 'Deneyim (Yıl)',
+                        ),
                       ),
                     ),
                   ],
