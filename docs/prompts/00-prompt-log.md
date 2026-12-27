@@ -2,7 +2,7 @@
 
 Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı gereği her geliştirme aşamasında oluşturulan prompt dokümanlarını adım adım kayıt altına alır.
 
-> Her yeni ekran ve özellik eklendikçe ilgili prompt dosyası (`docs/prompts/`) projeye eklenir ve aşağıdaki tablo güncellenir.
+> **Yeniden Üretim ve Çalıştırma Sırası:** Uygulama sıfırdan üretilirken önce `docs/01`–`06` temel mimari ve veritabanı dokümanları bağlam olarak verilir, ardından aşağıdaki promptlar **`P-01`'den `P-22`'ye sırayla** uygulanır. Tüm promptlar birbiriyle çelişkisiz ve adım adım birbirinin üzerine inşa edilecek şekilde düzenlenmiştir.
 
 ---
 
