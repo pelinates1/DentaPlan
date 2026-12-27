@@ -40,8 +40,7 @@
 
 ### Katman 1: Flutter İstemci Koruması (`GoRouter` + `RouteGuardHelper`)
 - Giriş yapmamış kullanıcı yalnızca `/splash`, `/login`, `/register` rotalarını görebilir.
-- `/explore`, `/profile`, `/notifications` → yalnızca `patient`.
-- `/teeth/:patientId` → yalnızca `patient` (kendi diş şeması) ve `dentist`.
+- `/explore`, `/profile`, `/notifications`, `/teeth/:patientId` → yalnızca `patient` (Diş Hekimi hastanın diş şemasını kendi `/treatments` ekranındaki `Diş Şeması` sekmesinden düzenler).
 - `/appointments`, `/treatments` → `patient` ve `dentist` (rol bazlı farklı ekranlar açılır).
 - `/payments` → yalnızca `secretary` (Hasta, Hekim ve Müdür `/home` rotasına yönlendirilir).
 - `/admin/users`, `/admin/tariff`, `/clinic/analytics` → yalnızca `admin` (Klinik Müdürü).
