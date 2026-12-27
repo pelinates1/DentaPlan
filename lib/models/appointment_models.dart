@@ -6,7 +6,7 @@ enum AppointmentStatus {
   confirmed('confirmed', 'Onaylandı', Color(0xFF22C55E)),
   completed('completed', 'Tamamlandı', Color(0xFF38BDF8)),
   cancelled('cancelled', 'İptal Edildi', Color(0xFFDC2626)),
-  noShow('no_show', 'Gelmedi', Color(0xFF64748B));
+  noShow('no_show', 'Randevuya Gelmedi', Color(0xFF64748B));
 
   const AppointmentStatus(this.code, this.label, this.color);
 
@@ -54,6 +54,18 @@ class Appointment extends Equatable {
   final String clinicName;
   final String? treatmentPlanId;
   final String? treatmentPlanTitle;
+
+  /// True when the appointment is not completed/cancelled and more than
+  /// 1 hour has passed since its scheduled time (or marked `no_show`).
+  bool get isMissedWindow {
+    if (status == AppointmentStatus.completed ||
+        status == AppointmentStatus.cancelled) {
+      return false;
+    }
+    if (status == AppointmentStatus.noShow) return true;
+    return DateTime.now()
+        .isAfter(scheduledAt.toLocal().add(const Duration(hours: 1)));
+  }
 
   factory Appointment.fromJson(Map<String, dynamic> json) {
     final patientMap = json['patient'] as Map<String, dynamic>?;

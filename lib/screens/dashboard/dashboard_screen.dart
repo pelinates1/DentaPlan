@@ -166,11 +166,10 @@ class _PatientHomeBodyState extends ConsumerState<_PatientHomeBody> {
     final isDark = theme.brightness == Brightness.dark;
     final now = DateTime.now();
 
-    // Today's active, not-yet-finished appointments sorted earliest first
+    // Today's active appointments within the 1-hour attendance window
     final todayAppointments = widget.upcomingAppointments.where((a) {
       final local = a.scheduledAt.toLocal();
-      final endEstimate = local.add(Duration(minutes: a.durationMinutes));
-      return _isSameCalendarDay(local, now) && endEstimate.isAfter(now);
+      return _isSameCalendarDay(local, now) && !a.isMissedWindow;
     }).toList();
 
     final futureNext = widget.upcomingAppointments.firstWhere(
@@ -1296,10 +1295,12 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
       ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
 
     final confirmedCount = todayAppts
-        .where((a) => a.status == AppointmentStatus.confirmed)
+        .where((a) =>
+            a.status == AppointmentStatus.confirmed && !a.isMissedWindow)
         .length;
     final pendingCount = todayAppts
-        .where((a) => a.status == AppointmentStatus.requested)
+        .where((a) =>
+            a.status == AppointmentStatus.requested && !a.isMissedWindow)
         .length;
 
     final cardGradient = isDark
@@ -1449,6 +1450,12 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
           ...todayAppts.map((appt) {
             final local = appt.scheduledAt.toLocal();
             final isDone = appt.status == AppointmentStatus.completed;
+            final isMissed = appt.isMissedWindow;
+            final isMutedTile = isDone || isMissed;
+            final badgeLabel =
+                isMissed ? 'Randevuya Gelmedi' : appt.status.label;
+            final badgeColor =
+                isMissed ? const Color(0xFF64748B) : appt.status.color;
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: InkWell(
@@ -1474,7 +1481,7 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
                               vertical: 14,
                             ),
                             decoration: BoxDecoration(
-                              gradient: isDone
+                              gradient: isMutedTile
                                   ? null
                                   : const LinearGradient(
                                       begin: Alignment.topLeft,
@@ -1484,7 +1491,7 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
                                         AppTheme.iceBlue,
                                       ],
                                     ),
-                              color: isDone
+                              color: isMutedTile
                                   ? AppTheme.mutedSlate.withValues(alpha: 0.18)
                                   : null,
                             ),
@@ -1496,7 +1503,7 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
-                                    color: isDone
+                                    color: isMutedTile
                                         ? (isDark
                                             ? const Color(0xFFCBD5E1)
                                             : AppTheme.midnightNavy)
@@ -1509,7 +1516,7 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: isDone
+                                    color: isMutedTile
                                         ? AppTheme.mutedSlate
                                         : const Color(0xFFE0F2FE),
                                   ),
@@ -1547,8 +1554,8 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
                                             ),
                                           ),
                                           StatusBadge(
-                                            label: appt.status.label,
-                                            color: appt.status.color,
+                                            label: badgeLabel,
+                                            color: badgeColor,
                                           ),
                                         ],
                                       ),
@@ -1566,7 +1573,8 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
                                     ],
                                   ),
                                   if (appt.status ==
-                                      AppointmentStatus.confirmed)
+                                          AppointmentStatus.confirmed &&
+                                      !isMissed)
                                     InkWell(
                                       borderRadius: BorderRadius.circular(10),
                                       onTap: () =>

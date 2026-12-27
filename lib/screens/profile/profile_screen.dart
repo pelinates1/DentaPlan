@@ -1204,14 +1204,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         local.difference(DateTime.now()) >= const Duration(hours: 24);
     final isWithin24Hours = isUpcomingRequested && !canCancel;
 
-    // Past appointments can never show "Onay Bekliyor" or "Onaylandı":
-    // if their time passed without completion/cancellation, display "Süresi Geçti".
+    // Past appointments whose 1-hour attendance window elapsed without completion/cancellation
+    // display "Randevu saatiniz geçti" instead of "Onay Bekliyor" / "Onaylandı".
     final String badgeLabel;
     final Color badgeColor;
-    if (isPastSection &&
-        (a.status == AppointmentStatus.requested ||
-            a.status == AppointmentStatus.confirmed)) {
-      badgeLabel = 'Süresi Geçti';
+    if (a.isMissedWindow ||
+        (isPastSection &&
+            (a.status == AppointmentStatus.requested ||
+                a.status == AppointmentStatus.confirmed))) {
+      badgeLabel = 'Randevu saatiniz geçti';
       badgeColor = const Color(0xFF94A3B8);
     } else {
       badgeLabel = a.status.label;

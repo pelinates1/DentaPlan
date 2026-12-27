@@ -65,11 +65,8 @@ class _DentistAppointmentsScreenState
       }
       return (AppointmentStatus.requested.label, AppointmentStatus.requested.color);
     }
-    if (apptDay.isBefore(today)) {
-      if (appt.status == AppointmentStatus.requested ||
-          appt.status == AppointmentStatus.confirmed) {
-        return ('Süresi Geçti', const Color(0xFF64748B));
-      }
+    if (appt.isMissedWindow) {
+      return ('Randevuya Gelmedi', const Color(0xFF64748B));
     }
     return (appt.status.label, appt.status.color);
   }
@@ -616,8 +613,9 @@ class _DentistAppointmentsScreenState
               final canEditCare = _canEditCompletedCareNote(appt, allAppts);
               final showFutureNoteBtn =
                   isFuture && appt.status != AppointmentStatus.cancelled;
-              final showCompleteBtn =
-                  isTodayAppt && appt.status == AppointmentStatus.confirmed;
+              final showCompleteBtn = isTodayAppt &&
+                  appt.status == AppointmentStatus.confirmed &&
+                  !appt.isMissedWindow;
               final showActionBtn =
                   showFutureNoteBtn || showCompleteBtn || canEditCare;
 

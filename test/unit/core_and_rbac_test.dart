@@ -364,5 +364,37 @@ void main() {
       expect(AppFormatters.currency(6500), contains('6.500'));
       expect(AppFormatters.date(null), '—');
     });
+
+    test('evaluates 1-hour missed appointment window consistently', () {
+      final now = DateTime.now();
+      final withinHour = Appointment(
+        id: 'a-1',
+        patientId: 'p-1',
+        dentistId: 'd-1',
+        clinicId: 'c-1',
+        scheduledAt: now.subtract(const Duration(minutes: 30)),
+        status: AppointmentStatus.confirmed,
+      );
+      final pastHour = Appointment(
+        id: 'a-2',
+        patientId: 'p-1',
+        dentistId: 'd-1',
+        clinicId: 'c-1',
+        scheduledAt: now.subtract(const Duration(minutes: 75)),
+        status: AppointmentStatus.requested,
+      );
+      final completedPast = Appointment(
+        id: 'a-3',
+        patientId: 'p-1',
+        dentistId: 'd-1',
+        clinicId: 'c-1',
+        scheduledAt: now.subtract(const Duration(hours: 3)),
+        status: AppointmentStatus.completed,
+      );
+
+      expect(withinHour.isMissedWindow, isFalse);
+      expect(pastHour.isMissedWindow, isTrue);
+      expect(completedPast.isMissedWindow, isFalse);
+    });
   });
 }

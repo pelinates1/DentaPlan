@@ -41,6 +41,13 @@ class _SecretaryAppointmentsScreenState
     AppointmentStatus newStatus,
   ) async {
     if (_busyApptId != null) return;
+    if (newStatus == AppointmentStatus.confirmed && appt.isMissedWindow) {
+      setState(() {
+        _alertMessage = 'Randevu saati geçtiği için onay verilemez.';
+        _alertIsSuccess = false;
+      });
+      return;
+    }
     if (newStatus == AppointmentStatus.confirmed && DateTime.now().hour >= 17) {
       setState(() {
         _alertMessage = 'Saat 17:00 sonrası randevu onayı verilemez.';
@@ -459,8 +466,12 @@ class _SecretaryAppointmentsScreenState
                                 ),
                                 const SizedBox(width: 8),
                                 StatusBadge(
-                                  label: appt.status.label,
-                                  color: appt.status.color,
+                                  label: appt.isMissedWindow
+                                      ? 'Randevu saati geçti'
+                                      : appt.status.label,
+                                  color: appt.isMissedWindow
+                                      ? const Color(0xFF64748B)
+                                      : appt.status.color,
                                 ),
                               ],
                             ),
@@ -497,7 +508,7 @@ class _SecretaryAppointmentsScreenState
                             runSpacing: 6,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              if (isAfterApprovalCutoff)
+                              if (appt.isMissedWindow || isAfterApprovalCutoff)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
@@ -526,7 +537,9 @@ class _SecretaryAppointmentsScreenState
                                       ),
                                       const SizedBox(width: 5),
                                       Text(
-                                        '17:00 sonrası onay verilemez',
+                                        appt.isMissedWindow
+                                            ? 'Randevu saati geçti'
+                                            : '17:00 sonrası onay verilemez',
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w600,
