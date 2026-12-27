@@ -1,7 +1,7 @@
 # Modül: Klinik Müdürü Çalışma Alanı (Raporlar, Personel Yönetimi ve Ücret Tarifesi)
 
 ## 1. Kapsam
-Bu modül, **Klinik Müdürü (`admin`)** rolüne özel 3 sekmeli alt navigasyon (`Personel` • `Raporlar` • `Ücret Tarifesi`), üst bar güvenli çıkış akışı, sunucu tarafı yönetim RPC'leri ve üç yönetim ekranını kapsar.
+Bu modül, **Klinik Müdürü (`admin`)** rolüne özel 3 sekmeli alt navigasyon (`Personel` • `Raporlar` • `Ücret Tarifesi`), üst bar güvenli çıkış akışı, sunucu tarafı yönetim RPC'leri ve üç yönetim ekranını kapsar. Her klinik müdürü kendi bağlı olduğu kliniğe (`clinic_id`) kapsamlanır; raporlar, gelir-alacak, randevular, son 7 günlük denetim kayıtları ve personel yönetimi hem arayüzde hem de Supabase RLS + RPC katmanında yalnızca kendi kliniğiyle sınırlandırılır.
 
 ## 2. Raporlar & Analitik (`AdminReportsScreen` — `/home` ve `/clinic/analytics`)
 - **Dönem Seçici & KPI Kartları:** Tüm yıl (`12 Ay`) veya son aylar seçilebilen dönem filtresi altında 4 KPI kartı yer alır: **Tahsil Edilen Gelir**, **Bekleyen Alacak**, **Randevu Performansı** ve **Aktif Personel**.

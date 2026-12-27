@@ -536,6 +536,11 @@ BEGIN
     RAISE EXCEPTION 'Geçersiz hesap durumu.';
   END IF;
 
+  IF public.current_user_clinic_id() IS NOT NULL
+     AND (SELECT clinic_id FROM public.users WHERE id = target_user_id) <> public.current_user_clinic_id() THEN
+    RAISE EXCEPTION 'Yalnızca kendi kliniğinizdeki personelin durumunu değiştirebilirsiniz.' USING ERRCODE = '42501';
+  END IF;
+
   UPDATE public.users SET status = new_status, updated_at = now()
   WHERE id = target_user_id;
 
@@ -580,8 +585,8 @@ BEGIN
     RAISE EXCEPTION 'Personel rolü yalnızca dentist veya secretary olabilir.';
   END IF;
 
-  SELECT id INTO v_role_id FROM public.roles WHERE code = target_role_code;
-  v_clinic := COALESCE(target_clinic_id, (SELECT id FROM public.clinics WHERE is_active = true LIMIT 1));
+  v_role_id := (SELECT id FROM public.roles WHERE code = target_role_code);
+  v_clinic := COALESCE(public.current_user_clinic_id(), target_clinic_id, (SELECT id FROM public.clinics WHERE is_active = true LIMIT 1));
 
   UPDATE public.users
   SET role_id = v_role_id, clinic_id = v_clinic, status = 'active', updated_at = now()
@@ -618,20 +623,61 @@ SET search_path = public
 AS $$
 DECLARE
   v_result JSONB;
+  v_clinic UUID;
 BEGIN
   IF NOT public.has_permission('analytics:read') THEN
     RAISE EXCEPTION 'Klinik raporlarını görüntüleme yetkiniz yok.' USING ERRCODE = '42501';
   END IF;
 
-  SELECT jsonb_build_object(
-    'total_patients', (SELECT COUNT(*) FROM public.users u JOIN public.roles r ON r.id = u.role_id WHERE r.code = 'patient'),
-    'total_dentists', (SELECT COUNT(*) FROM public.users u JOIN public.roles r ON r.id = u.role_id WHERE r.code = 'dentist'),
-    'total_appointments', (SELECT COUNT(*) FROM public.appointments),
-    'completed_appointments', (SELECT COUNT(*) FROM public.appointments WHERE status = 'completed'),
-    'active_treatment_plans', (SELECT COUNT(*) FROM public.treatment_plans WHERE status IN ('proposed', 'approved', 'in_progress')),
-    'completed_treatment_plans', (SELECT COUNT(*) FROM public.treatment_plans WHERE status = 'completed'),
-    'total_revenue', COALESCE((SELECT SUM(paid_amount) FROM public.payment_plans), 0),
-    'pending_receivables', COALESCE((SELECT SUM(GREATEST(total_amount - paid_amount, 0)) FROM public.payment_plans WHERE status <> 'cancelled'), 0),
+  v_clinic := public.current_user_clinic_id();
+
+  v_result := jsonb_build_object(
+    'total_patients', (
+      SELECT COUNT(DISTINCT a.patient_id)
+      FROM public.appointments a
+      WHERE v_clinic IS NULL OR a.clinic_id = v_clinic
+    ),
+    'total_dentists', (
+      SELECT COUNT(*)
+      FROM public.users u
+      JOIN public.roles r ON r.id = u.role_id
+      WHERE r.code = 'dentist'
+        AND (v_clinic IS NULL OR u.clinic_id = v_clinic)
+    ),
+    'total_appointments', (
+      SELECT COUNT(*)
+      FROM public.appointments a
+      WHERE v_clinic IS NULL OR a.clinic_id = v_clinic
+    ),
+    'completed_appointments', (
+      SELECT COUNT(*)
+      FROM public.appointments a
+      WHERE a.status = 'completed'
+        AND (v_clinic IS NULL OR a.clinic_id = v_clinic)
+    ),
+    'active_treatment_plans', (
+      SELECT COUNT(*)
+      FROM public.treatment_plans tp
+      WHERE tp.status IN ('proposed', 'approved', 'in_progress')
+        AND (v_clinic IS NULL OR tp.clinic_id = v_clinic)
+    ),
+    'completed_treatment_plans', (
+      SELECT COUNT(*)
+      FROM public.treatment_plans tp
+      WHERE tp.status = 'completed'
+        AND (v_clinic IS NULL OR tp.clinic_id = v_clinic)
+    ),
+    'total_revenue', COALESCE((
+      SELECT SUM(pp.paid_amount)
+      FROM public.payment_plans pp
+      WHERE v_clinic IS NULL OR pp.clinic_id = v_clinic
+    ), 0),
+    'pending_receivables', COALESCE((
+      SELECT SUM(GREATEST(pp.total_amount - pp.paid_amount, 0))
+      FROM public.payment_plans pp
+      WHERE pp.status <> 'cancelled'
+        AND (v_clinic IS NULL OR pp.clinic_id = v_clinic)
+    ), 0),
     'category_breakdown', COALESCE((
       SELECT jsonb_agg(row_to_json(t))
       FROM (
@@ -639,11 +685,18 @@ BEGIN
         FROM public.treatment_categories c
         LEFT JOIN public.procedures p ON p.category_id = c.id
         LEFT JOIN public.treatment_items ti ON ti.procedure_id = p.id
+          AND (
+            v_clinic IS NULL
+            OR EXISTS (
+              SELECT 1 FROM public.treatment_plans tp
+              WHERE tp.id = ti.plan_id AND tp.clinic_id = v_clinic
+            )
+          )
         GROUP BY c.id, c.name, c.color_hex
         ORDER BY item_count DESC
       ) t
     ), '[]'::jsonb)
-  ) INTO v_result;
+  );
 
   RETURN v_result;
 END;
@@ -1119,7 +1172,7 @@ BEGIN
   END IF;
 
   v_role_id := (SELECT id FROM public.roles WHERE code = p_role_code LIMIT 1);
-  v_clinic  := COALESCE(p_clinic_id, (SELECT id FROM public.clinics WHERE is_active = true ORDER BY created_at ASC LIMIT 1));
+  v_clinic  := COALESCE(public.current_user_clinic_id(), p_clinic_id, (SELECT id FROM public.clinics WHERE is_active = true ORDER BY created_at ASC LIMIT 1));
   v_user_id := gen_random_uuid();
 
   INSERT INTO auth.users (
@@ -1231,6 +1284,10 @@ BEGIN
 
   IF v_target_role NOT IN ('dentist', 'secretary') THEN
     RAISE EXCEPTION 'Yalnızca Diş Hekimi ve Sekreter hesapları buradan silinebilir.';
+  END IF;
+
+  IF public.current_user_clinic_id() IS NOT NULL AND (SELECT clinic_id FROM public.users WHERE id = target_user_id) <> public.current_user_clinic_id() THEN
+    RAISE EXCEPTION 'Yalnızca kendi kliniğinizdeki personeli silebilirsiniz.' USING ERRCODE = '42501';
   END IF;
 
   IF EXISTS (SELECT 1 FROM public.appointments WHERE dentist_id = target_user_id)

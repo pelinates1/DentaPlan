@@ -97,8 +97,10 @@ CREATE POLICY "treatment_plans_read" ON public.treatment_plans
   USING (
     patient_id = auth.uid()
     OR dentist_id = auth.uid()
-    OR public.current_user_role() = 'admin'
-    OR (public.current_user_role() = 'secretary' AND clinic_id = public.current_user_clinic_id())
+    OR (
+      public.current_user_role() IN ('secretary', 'admin')
+      AND (public.current_user_clinic_id() IS NULL OR clinic_id = public.current_user_clinic_id())
+    )
   );
 CREATE POLICY "treatment_plans_create" ON public.treatment_plans
   FOR INSERT TO authenticated
@@ -133,8 +135,10 @@ CREATE POLICY "treatment_items_read" ON public.treatment_items
         AND (
           tp.patient_id = auth.uid()
           OR tp.dentist_id = auth.uid()
-          OR public.current_user_role() = 'admin'
-          OR (public.current_user_role() = 'secretary' AND tp.clinic_id = public.current_user_clinic_id())
+          OR (
+            public.current_user_role() IN ('secretary', 'admin')
+            AND (public.current_user_clinic_id() IS NULL OR tp.clinic_id = public.current_user_clinic_id())
+          )
         )
     )
   );
@@ -149,8 +153,10 @@ CREATE POLICY "appointments_read" ON public.appointments
   USING (
     patient_id = auth.uid()
     OR dentist_id = auth.uid()
-    OR public.current_user_role() = 'admin'
-    OR (public.current_user_role() = 'secretary' AND clinic_id = public.current_user_clinic_id())
+    OR (
+      public.current_user_role() IN ('secretary', 'admin')
+      AND (public.current_user_clinic_id() IS NULL OR clinic_id = public.current_user_clinic_id())
+    )
   );
 CREATE POLICY "appointments_insert" ON public.appointments
   FOR INSERT TO authenticated
@@ -159,8 +165,10 @@ CREATE POLICY "appointments_insert" ON public.appointments
     AND (
       patient_id = auth.uid()
       OR dentist_id = auth.uid()
-      OR public.current_user_role() = 'admin'
-      OR (public.current_user_role() = 'secretary' AND clinic_id = public.current_user_clinic_id())
+      OR (
+        public.current_user_role() IN ('secretary', 'admin')
+        AND (public.current_user_clinic_id() IS NULL OR clinic_id = public.current_user_clinic_id())
+      )
     )
   );
 CREATE POLICY "appointments_update" ON public.appointments
@@ -168,14 +176,18 @@ CREATE POLICY "appointments_update" ON public.appointments
   USING (
     patient_id = auth.uid()
     OR dentist_id = auth.uid()
-    OR public.current_user_role() = 'admin'
-    OR (public.current_user_role() = 'secretary' AND clinic_id = public.current_user_clinic_id())
+    OR (
+      public.current_user_role() IN ('secretary', 'admin')
+      AND (public.current_user_clinic_id() IS NULL OR clinic_id = public.current_user_clinic_id())
+    )
   )
   WITH CHECK (
     patient_id = auth.uid()
     OR dentist_id = auth.uid()
-    OR public.current_user_role() = 'admin'
-    OR (public.current_user_role() = 'secretary' AND clinic_id = public.current_user_clinic_id())
+    OR (
+      public.current_user_role() IN ('secretary', 'admin')
+      AND (public.current_user_clinic_id() IS NULL OR clinic_id = public.current_user_clinic_id())
+    )
   );
 
 -- 14. session_notes
@@ -185,7 +197,14 @@ CREATE POLICY "session_notes_read" ON public.session_notes
     EXISTS (
       SELECT 1 FROM public.appointments a
       WHERE a.id = appointment_id
-        AND (a.patient_id = auth.uid() OR a.dentist_id = auth.uid() OR public.current_user_role() IN ('secretary', 'admin'))
+        AND (
+          a.patient_id = auth.uid()
+          OR a.dentist_id = auth.uid()
+          OR (
+            public.current_user_role() IN ('secretary', 'admin')
+            AND (public.current_user_clinic_id() IS NULL OR a.clinic_id = public.current_user_clinic_id())
+          )
+        )
     )
   );
 CREATE POLICY "session_notes_write" ON public.session_notes
@@ -201,8 +220,11 @@ CREATE POLICY "payment_plans_read" ON public.payment_plans
   FOR SELECT TO authenticated
   USING (
     patient_id = auth.uid()
-    OR public.current_user_role() IN ('dentist', 'admin')
-    OR (public.current_user_role() = 'secretary' AND clinic_id = public.current_user_clinic_id())
+    OR public.current_user_role() = 'dentist'
+    OR (
+      public.current_user_role() IN ('secretary', 'admin')
+      AND (public.current_user_clinic_id() IS NULL OR clinic_id = public.current_user_clinic_id())
+    )
   );
 
 CREATE POLICY "payment_installments_read" ON public.payment_installments
@@ -213,8 +235,11 @@ CREATE POLICY "payment_installments_read" ON public.payment_installments
       WHERE pp.id = payment_plan_id
         AND (
           pp.patient_id = auth.uid()
-          OR public.current_user_role() IN ('dentist', 'admin')
-          OR (public.current_user_role() = 'secretary' AND pp.clinic_id = public.current_user_clinic_id())
+          OR public.current_user_role() = 'dentist'
+          OR (
+            public.current_user_role() IN ('secretary', 'admin')
+            AND (public.current_user_clinic_id() IS NULL OR pp.clinic_id = public.current_user_clinic_id())
+          )
         )
     )
   );
@@ -252,6 +277,16 @@ CREATE POLICY "reviews_update_own" ON public.reviews
 CREATE POLICY "audit_logs_read_managers" ON public.audit_logs
   FOR SELECT TO authenticated
   USING (
-    public.current_user_role() = 'admin'
+    (
+      public.current_user_role() = 'admin'
+      AND (
+        public.current_user_clinic_id() IS NULL
+        OR actor_id = auth.uid()
+        OR EXISTS (
+          SELECT 1 FROM public.users u
+          WHERE u.id = actor_id AND u.clinic_id = public.current_user_clinic_id()
+        )
+      )
+    )
     OR (public.current_user_role() = 'secretary' AND actor_id = auth.uid())
   );

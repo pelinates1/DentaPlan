@@ -124,6 +124,10 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
     final now = DateTime.now();
     final year = now.year;
 
+    final adminUser = ref.watch(currentUserProvider).valueOrNull;
+    final myClinicId = adminUser?.clinicId;
+    final hasClinicScope = myClinicId != null && myClinicId.isNotEmpty;
+
     final analyticsAsync = ref.watch(clinicAnalyticsProvider);
     final paymentsAsync = ref.watch(paymentPlansProvider);
     final treatmentPlansAsync = ref.watch(treatmentPlansProvider);
@@ -132,12 +136,28 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
     final auditsAsync = ref.watch(weeklyAuditLogsProvider);
 
     final analytics = analyticsAsync.valueOrNull ?? const ClinicAnalyticsSummary();
-    final payments = paymentsAsync.valueOrNull ?? const <PaymentPlan>[];
-    final treatmentPlans =
+    final rawPayments = paymentsAsync.valueOrNull ?? const <PaymentPlan>[];
+    final rawTreatmentPlans =
         treatmentPlansAsync.valueOrNull ?? const <TreatmentPlan>[];
-    final appointments = appointmentsAsync.valueOrNull ?? const <Appointment>[];
-    final staff = staffAsync.valueOrNull ?? const <StaffMember>[];
+    final rawAppointments =
+        appointmentsAsync.valueOrNull ?? const <Appointment>[];
+    final rawStaff = staffAsync.valueOrNull ?? const <StaffMember>[];
     final audits = auditsAsync.valueOrNull ?? const <AuditLog>[];
+
+    final payments = hasClinicScope
+        ? rawPayments
+            .where((p) => p.clinicId.isEmpty || p.clinicId == myClinicId)
+            .toList()
+        : rawPayments;
+    final treatmentPlans = hasClinicScope
+        ? rawTreatmentPlans.where((t) => t.clinicId == myClinicId).toList()
+        : rawTreatmentPlans;
+    final appointments = hasClinicScope
+        ? rawAppointments.where((a) => a.clinicId == myClinicId).toList()
+        : rawAppointments;
+    final staff = hasClinicScope
+        ? rawStaff.where((s) => s.clinicId == myClinicId).toList()
+        : rawStaff;
 
     // Compute real 12-month revenue array for current year from paid installments
     final monthlyRevenue = List<double>.filled(12, 0);

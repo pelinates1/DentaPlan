@@ -186,11 +186,17 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
   Future<void> _openAddStaffDialog() async {
     final clinics = await ref.read(clinicsProvider.future);
     if (!mounted) return;
+    final myClinicId = ref.read(currentUserProvider).valueOrNull?.clinicId;
+    final scopedClinics = (myClinicId != null && myClinicId.isNotEmpty)
+        ? clinics.where((c) => c.id == myClinicId).toList()
+        : clinics;
 
     final result = await showDialog<String>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.72),
-      builder: (_) => _AddStaffDialog(clinics: clinics),
+      builder: (_) => _AddStaffDialog(
+        clinics: scopedClinics.isNotEmpty ? scopedClinics : clinics,
+      ),
     );
 
     if (result != null && mounted) {
@@ -209,8 +215,13 @@ class _AdminStaffScreenState extends ConsumerState<AdminStaffScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final adminUser = ref.watch(currentUserProvider).valueOrNull;
+    final myClinicId = adminUser?.clinicId;
     final staffAsync = ref.watch(staffMembersProvider);
-    final allStaff = staffAsync.valueOrNull ?? const <StaffMember>[];
+    final rawStaff = staffAsync.valueOrNull ?? const <StaffMember>[];
+    final allStaff = (myClinicId != null && myClinicId.isNotEmpty)
+        ? rawStaff.where((s) => s.clinicId == myClinicId).toList()
+        : rawStaff;
 
     final drCount = allStaff.where((s) => s.isDentist).length;
     final secCount = allStaff.where((s) => s.isSecretary).length;

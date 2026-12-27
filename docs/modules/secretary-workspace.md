@@ -1,7 +1,7 @@
 # Modül: Sekreter Çalışma Alanı (Randevu Onayı ve Hasta Bazlı Ödemeler)
 
 ## 1. Kapsam
-Bu modül, **Sekreter (`secretary`)** rolüne özel 2 sekmeli alt navigasyon (`Randevu Onayı` • `Ödemeler`), üst bar güvenli çıkış akışı, `09:00 – 17:00` klinik randevu saat standardı ve iki ön büro ekranını kapsar.
+Bu modül, **Sekreter (`secretary`)** rolüne özel 2 sekmeli alt navigasyon (`Randevu Onayı` • `Ödemeler`), üst bar güvenli çıkış akışı, `09:00 – 17:00` klinik randevu saat standardı ve iki ön büro ekranını kapsar. Her sekreter yalnızca kendi bağlı olduğu kliniğin (`clinic_id`) randevularını, tedavilerini ve ödemelerini görüntüler ve yönetir (hem arayüzde hem de Supabase RLS + RPC katmanında klinik izolasyonu uygulanır).
 
 ## 2. Randevu Onayı (`SecretaryAppointmentsScreen` — `/home`)
 - **Özet Kartlar (Doğrudan Filtre):** Üstte yan yana tıklanabilir **`Onay Bekleyen`** (bekleyen varsa kırmızı, yoksa yeşil) ve **`Onaylanan`** (yeşil) sayaç kartları yer alır.
