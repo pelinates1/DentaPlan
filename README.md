@@ -14,7 +14,7 @@
 | **Mobil Ekranlar** | **18+ farklı ekran ve alt görünüm** (Loading, Error, Empty State, Koyu/Açık Tema & Responsive) |
 | **Çoklu Rol (RBAC)** | **4 Rol:** `admin` (Klinik Müdürü), `secretary` (Sekreter), `dentist` (Diş Hekimi), `patient` (Hasta) |
 | **Güvenlik** | Çift katmanlı: `GoRouter` + `RouteGuardHelper` (UI) ve **19 tabloda PostgreSQL RLS** (Sunucu) |
-| **Metodoloji & Test** | **PDD (21 Prompt + 10 Modül Dokümanı)** & **24 Otomatik Unit + Widget Test** (`0 analyze issues`) |
+| **Metodoloji & Test** | **PDD (22 Prompt + 10 Modül Dokümanı)** & **24 Otomatik Unit + Widget Test** (`0 analyze issues`) |
 
 ---
 

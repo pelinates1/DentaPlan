@@ -31,3 +31,4 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-19** | `19-klinik-muduru-raporlar.md` | Klinik Müdürü 3 Sekmeli Alt Bar, Üst Bar Çıkışı, 12 Aylık Gelir Grafiği ve 7 Günlük Denetim Kayıtları | Tamamlandı |
 | **P-20** | `20-klinik-muduru-personel-yonetimi.md` | Klinik Müdürü Personel Yönetimi (Kurumsal Ekleme, 3'lü Aktif/Pasif Geçişi, Rol Kartları ve Silme) | Tamamlandı |
 | **P-21** | `21-klinik-muduru-ucret-tarifesi.md` | Klinik Müdürü Resmi Ücret Tarifesi (Açılır Kategori, Güncelle, Ekle, Sil), Admin RPC'leri ve RBAC Testleri | Tamamlandı |
+| **P-22** | `22-roller-arasi-senkron-ve-klinik-izolasyonu.md` | 1 Saatlik Randevu Katılım Penceresi, Hekim Hasta İzolasyonu & Muayene Ön Koşulu ve Klinik Bazlı Sekreter/Müdür İzolasyonu | Tamamlandı |
