@@ -24,15 +24,15 @@
 | **Randevular (`appointments`)** | Create (Talep) | **Evet** | **Evet** | **Evet** | **Evet** |
 | **Randevu Onaylama / İptal** | Confirm / Cancel | Kendi bekleyen talebi (son 24 saat hariç) | Hayır | **Evet (o gün 17:00'ye kadar)** | **Evet** |
 | **Randevu Tamamlama** | Complete | Hayır | **Evet (onaylı bugünkü)** | Hayır | **Evet** |
-| **Seans Notları (`session_notes`)** | Read | Kendi randevuları | Kendi randevuları | Klinik randevuları | Tümü |
+| **Seans Notları (`session_notes`)** | Read | Kendi randevuları | Kendi randevuları | Kendi kliniği | Kendi kliniği |
 | **Seans Notları (`session_notes`)** | Create / Update | Hayır | **Evet** | Hayır | **Evet** |
-| **Ödeme Planları & Taksitler** | Read | Kendi ödemeleri | Kendi hastaları | Tüm klinik ödemeleri | Tümü |
-| **Ödeme Planı Oluşturma & Tahsilat** | Create Plan / Record Payment | Hayır | Hayır | **Evet** | **Evet** |
+| **Ödeme Planları & Taksitler** | Read | Kendi ödemeleri | Kendi hastaları | Kendi kliniği | Kendi kliniği |
+| **Ödeme Planı Oluşturma & Tahsilat** | Create Plan / Record Payment | Hayır | Hayır | **Evet (Kendi kliniği)** | **Evet (Kendi kliniği)** |
 | **Bildirimler (`notifications`)** | Read / Mark Read | **Evet (4 otomatik olay)** | Gizli | Gizli | Gizli |
 | **Değerlendirmeler (`reviews`)** | Create | **Evet (Tamamlanan randevu)** | Hayır | Hayır | Hayır |
-| **Klinik Raporları & Analitik (`analytics`)** | Read | Hayır | Hayır | Hayır | **Evet** |
-| **Personel Ekle / Pasife Al / Yetki Matrisi** | Manage | Hayır | Hayır | Hayır | **Evet** |
-| **Denetim Kayıtları (`audit_logs`)** | Read | Hayır | Hayır | Kendi tahsilat logları | **Tümü** |
+| **Klinik Raporları & Analitik (`analytics`)** | Read | Hayır | Hayır | Hayır | **Evet (Kendi kliniği)** |
+| **Personel Ekle / Pasife Al / Sil** | Manage | Hayır | Hayır | Hayır | **Evet (Kendi kliniği)** |
+| **Denetim Kayıtları (`audit_logs`)** | Read | Hayır | Hayır | Kendi tahsilat logları | **Kendi kliniği (Son 7 gün)** |
 
 ---
 
@@ -47,6 +47,6 @@
 
 ### Katman 2: Sunucu Tarafı Güvenlik (PostgreSQL RLS + SECURITY DEFINER RPC)
 - **19 tablonun tamamında** `ENABLE ROW LEVEL SECURITY` aktiftir.
-- `public.current_user_role()`, `public.has_permission(perm_code)` ve `public.is_active_user()` fonksiyonları her SQL politikasında zorunlu kontrol sağlar.
+- `public.current_user_role()`, `public.current_user_clinic_id()`, `public.has_permission(perm_code)` ve `public.is_active_user()` fonksiyonları her SQL politikasında zorunlu kontrol sağlar; Sekreter ve Klinik Müdürü yalnızca kendi kliniğinin (`clinic_id`) verilerine erişebilir.
 - Hasta başka bir hastanın tıbbi geçmişini, diş şemasını, tedavi planını veya ödeme kayıtlarını API üzerinden doğrudan sorgulasa dahi PostgreSQL RLS boş/yetkisiz sonuç döner (`42501`).
 - `audit_logs` yalnızca eklenebilir (append-only); admin dahil kimse denetim kaydını güncelleyemez veya silemez.
