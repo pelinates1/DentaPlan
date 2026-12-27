@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/user_models.dart';
 import '../../providers/app_providers.dart';
+import '../../screens/admin/admin_reports_screen.dart';
+import '../../screens/admin/admin_staff_screen.dart';
+import '../../screens/admin/admin_tariff_screen.dart';
 import '../../screens/appointments/book_appointment_screen.dart';
 import '../../screens/appointments/dentist_appointments_screen.dart';
 import '../../screens/auth/login_screen.dart';
@@ -71,6 +74,16 @@ class RouteGuardHelper {
             location == '/profile' ||
             location == '/notifications') &&
         user.isSecretary) {
+      return '/home';
+    }
+
+    if ((location == '/explore' ||
+            location.startsWith('/appointments') ||
+            location.startsWith('/treatments') ||
+            location.startsWith('/payments') ||
+            location == '/profile' ||
+            location == '/notifications') &&
+        user.isAdmin) {
       return '/home';
     }
 
@@ -150,17 +163,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/clinic/analytics',
-            builder: (_, _) => const _UpcomingModuleScreen(
-              title: 'Raporlar',
-              icon: Icons.bar_chart_rounded,
-            ),
+            builder: (_, _) => const AdminReportsScreen(),
           ),
           GoRoute(
             path: '/admin/users',
-            builder: (_, _) => const _UpcomingModuleScreen(
-              title: 'Yönetim',
-              icon: Icons.admin_panel_settings_rounded,
-            ),
+            builder: (_, _) => const AdminStaffScreen(),
+          ),
+          GoRoute(
+            path: '/admin/tariff',
+            builder: (_, _) => const AdminTariffScreen(),
           ),
           GoRoute(
             path: '/profile',
@@ -219,6 +230,9 @@ class _RoleAwareHomeRoute extends ConsumerWidget {
     }
     if (user != null && user.isSecretary) {
       return const SecretaryAppointmentsScreen();
+    }
+    if (user != null && user.isAdmin) {
+      return const AdminReportsScreen();
     }
     return const DashboardScreen();
   }

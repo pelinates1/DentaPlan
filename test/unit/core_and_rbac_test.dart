@@ -223,8 +223,8 @@ void main() {
         isNull,
       );
       expect(
-        RouteGuardHelper.evaluateRedirect(location: '/payments', user: admin),
-        isNull,
+        RouteGuardHelper.evaluateRedirect(location: '/payments', user: dentist),
+        '/home',
       );
     });
 
@@ -267,6 +267,42 @@ void main() {
           location: '/treatments',
           user: secretary,
         ),
+        '/home',
+      );
+    });
+
+    test('restricts admins to their 3-tab management workspace (/home, /admin/users, /admin/tariff)', () {
+      expect(
+        RouteGuardHelper.evaluateRedirect(location: '/home', user: admin),
+        isNull,
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(
+          location: '/admin/users',
+          user: admin,
+        ),
+        isNull,
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(
+          location: '/admin/tariff',
+          user: admin,
+        ),
+        isNull,
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(
+          location: '/admin/tariff',
+          user: secretary,
+        ),
+        '/home',
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(location: '/explore', user: admin),
+        '/home',
+      );
+      expect(
+        RouteGuardHelper.evaluateRedirect(location: '/profile', user: admin),
         '/home',
       );
     });

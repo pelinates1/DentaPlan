@@ -1066,3 +1066,324 @@ BEGIN
   RETURN v_payment_plan_id;
 END;
 $$;
+
+-- 23. RPC: admin_create_staff_account (admin only — atomically creates Auth + User + Dentist profile without ending admin session)
+CREATE OR REPLACE FUNCTION public.admin_create_staff_account(
+  p_full_name TEXT,
+  p_email TEXT,
+  p_password TEXT,
+  p_role_code TEXT,
+  p_clinic_id UUID DEFAULT NULL,
+  p_specialty TEXT DEFAULT 'Genel Diş Hekimliği',
+  p_experience INT DEFAULT 1
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions
+AS $$
+DECLARE
+  v_user_id UUID;
+  v_role_id UUID;
+  v_clinic UUID;
+  v_clean_email TEXT;
+  v_clean_name TEXT;
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Personel ekleme yalnızca Klinik Müdürü (Admin) yetkisindedir.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_role_code NOT IN ('dentist', 'secretary') THEN
+    RAISE EXCEPTION 'Personel rolü yalnızca Diş Hekimi veya Sekreter olabilir.';
+  END IF;
+
+  v_clean_email := lower(trim(COALESCE(p_email, '')));
+  v_clean_name  := trim(COALESCE(p_full_name, ''));
+
+  IF v_clean_name = '' OR v_clean_email = '' THEN
+    RAISE EXCEPTION 'Ad soyad ve kurumsal e-posta adresi zorunludur.';
+  END IF;
+
+  IF length(COALESCE(p_password, '')) < 6 THEN
+    RAISE EXCEPTION 'İlk giriş şifresi en az 6 karakter olmalıdır.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM auth.users WHERE lower(email) = v_clean_email) THEN
+    RAISE EXCEPTION 'Bu kurumsal e-posta adresi zaten kayıtlı.';
+  END IF;
+
+  v_role_id := (SELECT id FROM public.roles WHERE code = p_role_code LIMIT 1);
+  v_clinic  := COALESCE(p_clinic_id, (SELECT id FROM public.clinics WHERE is_active = true ORDER BY created_at ASC LIMIT 1));
+  v_user_id := gen_random_uuid();
+
+  INSERT INTO auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, confirmation_token, recovery_token,
+    email_change, email_change_token_new, email_change_token_current,
+    phone_change, phone_change_token, reauthentication_token,
+    raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous,
+    created_at, updated_at
+  ) VALUES (
+    '00000000-0000-0000-0000-000000000000',
+    v_user_id,
+    'authenticated',
+    'authenticated',
+    v_clean_email,
+    crypt(p_password, gen_salt('bf')),
+    now(), '', '', '', '', '', '', '', '',
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    jsonb_build_object('full_name', v_clean_name),
+    false,
+    false,
+    now(),
+    now()
+  );
+
+  INSERT INTO auth.identities (
+    id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+  ) VALUES (
+    gen_random_uuid(),
+    v_user_id,
+    v_user_id::text,
+    jsonb_build_object('sub', v_user_id::text, 'email', v_clean_email, 'email_verified', true, 'phone_verified', false),
+    'email',
+    now(),
+    now(),
+    now()
+  );
+
+  UPDATE public.users
+  SET
+    full_name = v_clean_name,
+    role_id = v_role_id,
+    clinic_id = v_clinic,
+    status = 'active',
+    updated_at = now()
+  WHERE id = v_user_id;
+
+  DELETE FROM public.patient_profiles WHERE user_id = v_user_id;
+
+  IF p_role_code = 'dentist' THEN
+    INSERT INTO public.dentist_profiles (user_id, clinic_id, specialty, experience_years, is_accepting_patients)
+    VALUES (
+      v_user_id,
+      v_clinic,
+      COALESCE(NULLIF(trim(p_specialty), ''), 'Genel Diş Hekimliği'),
+      GREATEST(COALESCE(p_experience, 1), 0),
+      true
+    )
+    ON CONFLICT (user_id) DO UPDATE
+      SET clinic_id = EXCLUDED.clinic_id,
+          specialty = EXCLUDED.specialty,
+          experience_years = EXCLUDED.experience_years,
+          is_accepting_patients = true,
+          updated_at = now();
+  END IF;
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'staff.created',
+    'users',
+    v_user_id,
+    jsonb_build_object('full_name', v_clean_name, 'email', v_clean_email, 'role', p_role_code)
+  );
+
+  RETURN v_user_id;
+END;
+$$;
+
+-- 24. RPC: admin_delete_staff (admin only — safely deletes dentist/secretary account)
+CREATE OR REPLACE FUNCTION public.admin_delete_staff(
+  target_user_id UUID
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_target_name TEXT;
+  v_target_email TEXT;
+  v_target_role TEXT;
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Personel silme yalnızca Klinik Müdürü (Admin) yetkisindedir.' USING ERRCODE = '42501';
+  END IF;
+
+  IF target_user_id = auth.uid() THEN
+    RAISE EXCEPTION 'Klinik Müdürü kendi hesabını silemez.';
+  END IF;
+
+  v_target_name  := (SELECT full_name FROM public.users WHERE id = target_user_id);
+  v_target_email := (SELECT email FROM public.users WHERE id = target_user_id);
+  v_target_role  := (SELECT r.code FROM public.users u JOIN public.roles r ON r.id = u.role_id WHERE u.id = target_user_id);
+
+  IF v_target_role IS NULL THEN
+    RAISE EXCEPTION 'Personel kaydı bulunamadı.';
+  END IF;
+
+  IF v_target_role NOT IN ('dentist', 'secretary') THEN
+    RAISE EXCEPTION 'Yalnızca Diş Hekimi ve Sekreter hesapları buradan silinebilir.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.appointments WHERE dentist_id = target_user_id)
+     OR EXISTS (SELECT 1 FROM public.treatment_plans WHERE dentist_id = target_user_id)
+     OR EXISTS (SELECT 1 FROM public.session_notes WHERE dentist_id = target_user_id) THEN
+    RAISE EXCEPTION 'Bu hekimin geçmiş hasta randevu veya tedavi kayıtları bulunduğu için kalıcı silinemez; "Pasife Al" seçeneğini kullanabilirsiniz.';
+  END IF;
+
+  DELETE FROM public.dentist_profiles WHERE user_id = target_user_id;
+  DELETE FROM public.patient_profiles WHERE user_id = target_user_id;
+  DELETE FROM public.notifications WHERE user_id = target_user_id;
+  DELETE FROM public.users WHERE id = target_user_id;
+  DELETE FROM auth.identities WHERE user_id = target_user_id;
+  DELETE FROM auth.users WHERE id = target_user_id;
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'staff.deleted',
+    'users',
+    target_user_id,
+    jsonb_build_object('full_name', COALESCE(v_target_name, ''), 'email', COALESCE(v_target_email, ''), 'role', v_target_role)
+  );
+END;
+$$;
+
+-- 25. RPC: admin_update_procedure_price (admin only — updates official fee & writes audit log)
+CREATE OR REPLACE FUNCTION public.admin_update_procedure_price(
+  p_procedure_id UUID,
+  p_new_price NUMERIC
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_name TEXT;
+  v_old_price NUMERIC(10,2);
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Ücret tarifesi güncelleme yalnızca Klinik Müdürü (Admin) yetkisindedir.' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_new_price IS NULL OR p_new_price < 0 THEN
+    RAISE EXCEPTION 'Ücret 0 TL''den küçük olamaz.';
+  END IF;
+
+  v_name      := (SELECT name FROM public.procedures WHERE id = p_procedure_id);
+  v_old_price := (SELECT default_price FROM public.procedures WHERE id = p_procedure_id);
+
+  IF v_name IS NULL THEN
+    RAISE EXCEPTION 'İşlem bulunamadı.';
+  END IF;
+
+  UPDATE public.procedures
+  SET default_price = p_new_price
+  WHERE id = p_procedure_id;
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'procedure.price_updated',
+    'procedures',
+    p_procedure_id,
+    jsonb_build_object('name', v_name, 'old_price', v_old_price, 'new_price', p_new_price)
+  );
+END;
+$$;
+
+-- 26. RPC: admin_create_procedure (admin only — adds new official tariff procedure)
+CREATE OR REPLACE FUNCTION public.admin_create_procedure(
+  p_category_id UUID,
+  p_name TEXT,
+  p_price NUMERIC,
+  p_minutes INT DEFAULT 30
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_proc_id UUID;
+  v_code TEXT;
+  v_seq INT;
+  v_clean_name TEXT;
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'Yeni tarife işlemi ekleme yalnızca Klinik Müdürü (Admin) yetkisindedir.' USING ERRCODE = '42501';
+  END IF;
+
+  v_clean_name := trim(COALESCE(p_name, ''));
+  IF v_clean_name = '' THEN
+    RAISE EXCEPTION 'İşlem adı boş bırakılamaz.';
+  END IF;
+
+  IF p_price IS NULL OR p_price < 0 THEN
+    RAISE EXCEPTION 'Ücret 0 TL''den küçük olamaz.';
+  END IF;
+
+  v_seq := 601 + (SELECT COUNT(*)::int FROM public.procedures);
+  v_code := 'D-' || v_seq::text;
+  WHILE EXISTS (SELECT 1 FROM public.procedures WHERE code = v_code) LOOP
+    v_seq := v_seq + 1;
+    v_code := 'D-' || v_seq::text;
+  END LOOP;
+
+  INSERT INTO public.procedures (category_id, code, name, default_price, estimated_minutes, is_active)
+  VALUES (p_category_id, v_code, v_clean_name, p_price, GREATEST(COALESCE(p_minutes, 30), 10), true)
+  RETURNING id INTO v_proc_id;
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'procedure.created',
+    'procedures',
+    v_proc_id,
+    jsonb_build_object('code', v_code, 'name', v_clean_name, 'price', p_price)
+  );
+
+  RETURN v_proc_id;
+END;
+$$;
+
+-- 27. RPC: admin_delete_procedure (admin only — deletes or archives procedure safely)
+CREATE OR REPLACE FUNCTION public.admin_delete_procedure(
+  p_procedure_id UUID
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_name TEXT;
+BEGIN
+  IF public.current_user_role() <> 'admin' THEN
+    RAISE EXCEPTION 'İşlem silme yalnızca Klinik Müdürü (Admin) yetkisindedir.' USING ERRCODE = '42501';
+  END IF;
+
+  v_name := (SELECT name FROM public.procedures WHERE id = p_procedure_id);
+  IF v_name IS NULL THEN
+    RAISE EXCEPTION 'İşlem bulunamadı.';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.treatment_items WHERE procedure_id = p_procedure_id) THEN
+    UPDATE public.procedures SET is_active = false WHERE id = p_procedure_id;
+  ELSE
+    DELETE FROM public.procedures WHERE id = p_procedure_id;
+  END IF;
+
+  INSERT INTO public.audit_logs (actor_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    auth.uid(),
+    'procedure.deleted',
+    'procedures',
+    p_procedure_id,
+    jsonb_build_object('name', v_name)
+  );
+END;
+$$;
