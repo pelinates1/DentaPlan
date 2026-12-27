@@ -319,6 +319,24 @@ class _DentistTreatmentsScreenState
     required UserProfile patient,
     required UserProfile dentist,
   }) async {
+    final appts =
+        ref.read(appointmentsProvider).valueOrNull ?? const <Appointment>[];
+    final hasValidVisit = appts.any(
+      (a) =>
+          a.patientId == patient.id &&
+          a.dentistId == dentist.id &&
+          (a.status == AppointmentStatus.confirmed ||
+              a.status == AppointmentStatus.completed),
+    );
+    if (!hasValidVisit) {
+      setState(() {
+        _alertMessage =
+            'Yeni tedavi planı oluşturmak için ${patient.fullName} ile onaylanmış veya tamamlanmış bir randevunuz olmalıdır.';
+        _alertIsSuccess = false;
+      });
+      return;
+    }
+
     List<DentalProcedure> procedures =
         ref.read(proceduresProvider).valueOrNull ?? const <DentalProcedure>[];
     if (procedures.isEmpty) {
@@ -812,9 +830,29 @@ class _DentistTreatmentsScreenState
     final isDark = theme.brightness == Brightness.dark;
     final dentist = ref.watch(currentUserProvider).valueOrNull;
     final patientsAsync = ref.watch(patientsProvider);
+    final appointmentsAsync = ref.watch(appointmentsProvider);
+    final plansAsync = ref.watch(treatmentPlansProvider);
     ref.watch(proceduresProvider);
     ref.watch(clinicsProvider);
-    final patients = patientsAsync.valueOrNull ?? const <UserProfile>[];
+    final allPatients = patientsAsync.valueOrNull ?? const <UserProfile>[];
+    final allAppointments =
+        appointmentsAsync.valueOrNull ?? const <Appointment>[];
+    final allPlans = plansAsync.valueOrNull ?? const <TreatmentPlan>[];
+
+    // Dentist only sees patients who have an appointment (non-cancelled) or plan with them
+    final myPatientIds = <String>{
+      if (dentist != null) ...[
+        for (final a in allAppointments)
+          if (a.dentistId == dentist.id &&
+              a.status != AppointmentStatus.cancelled)
+            a.patientId,
+        for (final tp in allPlans)
+          if (tp.dentistId == dentist.id) tp.patientId,
+      ],
+    };
+    final patients = allPatients
+        .where((p) => myPatientIds.contains(p.id))
+        .toList();
 
     UserProfile? selectedPatient;
     if (patients.isNotEmpty) {
@@ -839,6 +877,7 @@ class _DentistTreatmentsScreenState
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(patientsProvider);
+          ref.invalidate(appointmentsProvider);
           ref.invalidate(treatmentPlansProvider);
           if (selectedPatient != null) {
             ref.invalidate(toothChartProvider(selectedPatient.id));
@@ -866,7 +905,8 @@ class _DentistTreatmentsScreenState
               const SizedBox(height: 14),
             ],
 
-            if (patientsAsync.isLoading && patients.isEmpty)
+            if ((patientsAsync.isLoading || appointmentsAsync.isLoading) &&
+                patients.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 64),
                 child: Center(
@@ -884,7 +924,9 @@ class _DentistTreatmentsScreenState
                   ),
                 ),
                 child: const Center(
-                  child: Text('Kayıtlı hasta bulunamadı.'),
+                  child: Text(
+                    'Size ait randevusu bulunan kayıtlı hasta henüz yok.',
+                  ),
                 ),
               )
             else ...[
