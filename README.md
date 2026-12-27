@@ -10,7 +10,7 @@
 |---|---|
 | **Mobil Teknoloji** | Flutter 3.x & Dart 3.x (Android & iOS, Material 3, Responsive) |
 | **Online Backend** | Supabase (PostgreSQL, Supabase Auth, Realtime, RPC) |
-| **Veri Modeli** | **19 ilişkisel tablo** (`supabase/01_schema.sql` — PK, FK, CHECK, Trigger, 16+ RPC, İndeks) |
+| **Veri Modeli** | **19 ilişkisel tablo** (`supabase/01_schema.sql` — PK, FK, CHECK, İndeks + `02_triggers_functions.sql` Trigger & RPC'ler) |
 | **Mobil Ekranlar** | **18+ farklı ekran ve alt görünüm** (Loading, Error, Empty State, Koyu/Açık Tema & Responsive) |
 | **Çoklu Rol (RBAC)** | **4 Rol:** `admin` (Klinik Müdürü), `secretary` (Sekreter), `dentist` (Diş Hekimi), `patient` (Hasta) |
 | **Güvenlik** | Çift katmanlı: `GoRouter` + `RouteGuardHelper` (UI) ve **19 tabloda PostgreSQL RLS** (Sunucu) |
@@ -28,7 +28,7 @@ docs/
 ├── 04-database-design.md                  # 19 ilişkisel tablo, ER diyagramı, trigger ve RPC'ler
 ├── 05-ui-ux-guidelines.md                 # Tasarım prensipleri, odontogram renkleri, responsive yapı
 ├── 06-authentication-authorization.md     # Kurumsal e-posta kuralları, 4 rol yetki matrisi ve RLS
-├── modules/                               # Modül bazlı detaylı spesifikasyonlar (geliştirme aşamasında eklenir)
+├── modules/                               # 10 modül bazlı detaylı spesifikasyon dokümanı
 └── prompts/                               # Modül promptları ve 00-prompt-log.md izlenebilirlik günlüğü
 ```
 
