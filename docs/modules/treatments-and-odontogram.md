@@ -1,7 +1,7 @@
-# Modül: Tedavi Planları ve İnteraktif FDI Diş Şeması (S10, S11, S13)
+# Modül: Tedavi Planları ve İnteraktif FDI Diş Şeması (S07, S08)
 
 ## 1. Kapsam
-Bu modül, hastaların kendi çok aşamalı tedavi planlarını, işlem adımlarını, ücret/ödeme özetlerini ve 32 daimi dişin FDI şemasını (odontogram) canlı Supabase verileri üzerinden takip ettiği **Tedaviler** (`TreatmentPlansScreen` — S10/S11), **OdontogramWidget** ve **Diş Şemam** (`ToothChartScreen` — S13) ekranlarını içerir.
+Bu modül, hastaların kendi çok aşamalı tedavi planlarını, işlem adımlarını, ücret/ödeme özetlerini ve 32 daimi dişin FDI şemasını (odontogram) canlı Supabase verileri üzerinden takip ettiği **Tedaviler** (`TreatmentPlansScreen` — S07), **OdontogramWidget** ve **Diş Şemam** (`ToothChartScreen` — S08) ekranlarını içerir.
 
 ## 2. Tedaviler Ekranı (`TreatmentPlansScreen`)
 - **Sekme Yapısı:** Üst başlık karşısında `Planlarım` ve `Diş Şemam` arasında geçiş yapan ikili sekme bulunur.

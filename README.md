@@ -23,7 +23,7 @@
 ```text
 docs/
 ├── 01-project-overview.md                 # Proje amacı, kapsam, 4 rol ve ders uyum matrisi
-├── 02-functional-requirements.md          # Fonksiyonel gereksinimler ve 20 ekran envanteri
+├── 02-functional-requirements.md          # Fonksiyonel gereksinimler ve 18+ ekran envanteri (S01–S18)
 ├── 03-technical-architecture.md           # Katmanlı Flutter + Riverpod + Supabase mimarisi
 ├── 04-database-design.md                  # 19 ilişkisel tablo, ER diyagramı, trigger ve RPC'ler
 ├── 05-ui-ux-guidelines.md                 # Tasarım prensipleri, odontogram renkleri, responsive yapı
@@ -36,7 +36,7 @@ docs/
 
 ## Veritabanı ve Ortam Yapılandırması
 
-1. **Veritabanı Kurulumu:** Bir Supabase projesi oluşturun ve `supabase/` dizinindeki SQL betiklerini sırasıyla çalıştırın (`01_schema.sql` → `04_seed_data.sql` → `02_triggers_functions.sql` → `03_rls_policies.sql`).
+1. **Veritabanı Kurulumu:** Bir Supabase projesi oluşturun ve `supabase/` dizinindeki SQL betiklerini `supabase/README.md` sırasıyla çalıştırın: `01_schema.sql` → `04_seed_data.sql` *(kayıt trigger'ından önce rollerin hazır olması için)* → `02_triggers_functions.sql` → `03_rls_policies.sql`.
 2. **Ortam Değişkenleri:** `.env.example` dosyasını referans alarak kendi `SUPABASE_URL` ve `SUPABASE_ANON_KEY` değerlerinizi ortam yapılandırmanıza (`assets/env/supabase.env` veya `--dart-define`) tanımlayın.
 3. **Bağımlılıklar, Doğrulama ve Çalıştırma:**
    ```bash

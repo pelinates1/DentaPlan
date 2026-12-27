@@ -1,7 +1,7 @@
-# Modül: Randevu Alma ve Çakışma Koruması (S08)
+# Modül: Randevu Alma ve Çakışma Koruması (S06)
 
 ## 1. Kapsam
-Bu modül, hastaların canlı Supabase verileri üzerinden yeni randevu talebi oluşturduğu **Randevu Al** (`BookAppointmentScreen` — S08) ekranını ve hem arayüzde hem veritabanında çalışan randevu çakışma kurallarını kapsar.
+Bu modül, hastaların canlı Supabase verileri üzerinden yeni randevu talebi oluşturduğu **Randevu Al** (`BookAppointmentScreen` — S06) ekranını ve hem arayüzde hem veritabanında çalışan randevu çakışma kurallarını kapsar.
 
 ## 2. Aşamalı Randevu Alma Akışı
 - **Üst Bar ve Başlık:** Sol üstte `ToothLogo` + `DentaPlan`, sağ üstte `Bildirimler` butonu bulunur. Hata ve başarı mesajları `Randevu Al` başlığının hemen altında yeni bir işlem başlatıldığında otomatik kaybolan `AuthAlertBanner` ile gösterilir.

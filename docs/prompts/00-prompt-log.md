@@ -16,12 +16,12 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-04** | `04-hasta-kayit-ekrani.md` | Hasta Kayıt Ekranı (S03), Canlı Şifre Kuralları ve Çift Kayıt Kontrolü | Tamamlandı |
 | **P-05** | `05-beni-hatirla.md` | Giriş Ekranına Beni Hatırla (E-posta ve Şifre Hatırlama) Özelliği | Tamamlandı |
 | **P-06** | `06-hasta-ana-sayfa-ve-alt-bar.md` | Hasta Ana Sayfası (S04), Biletli Bugünkü Randevular, 3 Eşit Kart ve Cam Alt Bar | Tamamlandı |
-| **P-07** | `07-hasta-randevu-alma-ekrani.md` | Hasta Randevu Al Ekranı (S08), Aşamalı Seçim ve Çakışma Korumaları (UI + SQL) | Tamamlandı |
+| **P-07** | `07-hasta-randevu-alma-ekrani.md` | Hasta Randevu Al Ekranı (S06), Aşamalı Seçim, 09:00–17:00 Saatleri ve Çakışma Korumaları (UI + SQL) | Tamamlandı |
 | **P-08** | `08-hasta-kesfet-ve-puanlama.md` | Hasta Keşfet Ekranı (S05), Açılır Sıralama, Ziyaret Bazlı Popülerlik ve Muayene Sonrası Yıldız Puanlama | Tamamlandı |
-| **P-09** | `09-hasta-tedaviler-ve-dis-semasi.md` | Hasta Tedaviler (S10/S11), Açılır Plan Şeritleri, Peşin/Taksit Özeti ve FDI Diş Şemam (S13) | Tamamlandı |
-| **P-10** | `10-hasta-profil-ve-tema-ayari.md` | Hasta Profil Menüsü (S16/S18), Fotoğraf, Tıbbi Özgeçmiş, Randevularım, Kodlu Şifre Sıfırlama ve Üst Bar Tema | Tamamlandı |
-| **P-11** | `11-hasta-kalan-toplam-odeme.md` | Hasta Ana Sayfası Kalan Toplam Ödeme Kartı ve Personel Ödeme Rota Koruması | Tamamlandı |
-| **P-12** | `12-bildirimler-ekrani.md` | Bildirimler Ekranı (S15), Tarih Gruplu Canlı Akış, Kayda Yönlendirme ve 4 Otomatik Tetikleyici | Tamamlandı |
+| **P-09** | `09-hasta-tedaviler-ve-dis-semasi.md` | Hasta Tedaviler (S07), Açılır Plan Şeritleri, Peşin/Taksit Özeti ve FDI Diş Şemam (S08) | Tamamlandı |
+| **P-10** | `10-hasta-profil-ve-tema-ayari.md` | Hasta Profil Menüsü (S09), Fotoğraf, Tıbbi Özgeçmiş, Randevularım, Kodlu Şifre Sıfırlama ve Üst Bar Tema | Tamamlandı |
+| **P-11** | `11-hasta-kalan-toplam-odeme.md` | Hasta Ana Sayfası Kalan Toplam Ödeme Kartı ve Sekreter Ödeme Rota Koruması | Tamamlandı |
+| **P-12** | `12-bildirimler-ekrani.md` | Bildirimler Ekranı (S10), Tarih Gruplu Canlı Akış ve 4 Otomatik Tetikleyici | Tamamlandı |
 | **P-13** | `13-bildirim-dokumani-ve-testler.md` | Bildirim Modülü Dokümantasyonu ve 20 Adet Unit + Widget Otomatik Test Paketi | Tamamlandı |
 | **P-14** | `14-dis-hekimi-ana-sayfa.md` | Diş Hekimi Ana Sayfası, 3 Sekmeli Alt Bar, Üst Bar Çıkışı ve Seans Tamamlama Senkronu | Tamamlandı |
 | **P-15** | `15-dis-hekimi-randevular-takvimi.md` | Diş Hekimi Takvimli ve Saat Bazlı Randevular (Önceki / Bugün / İleri Tarih, Not ve tr_TR Yerelleştirme) | Tamamlandı |

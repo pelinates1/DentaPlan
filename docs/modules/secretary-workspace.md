@@ -5,7 +5,7 @@ Bu modül, **Sekreter (`secretary`)** rolüne özel 2 sekmeli alt navigasyon (`R
 
 ## 2. Randevu Onayı (`SecretaryAppointmentsScreen` — `/home`)
 - **Özet Kartlar (Doğrudan Filtre):** Üstte yan yana tıklanabilir **`Onay Bekleyen`** (bekleyen varsa kırmızı, yoksa yeşil) ve **`Onaylanan`** (yeşil) sayaç kartları yer alır.
-- **Yalnızca O Günün Randevuları & 17:00 Kuralı:** Sadece içinde bulunulan güne ait randevular saat sırasına göre listelenir. Saat `17:00` öncesinde **`✓ Onayla`** ve onay pencereli **`✕ İptal`** butonları aktiftir; onaylanan randevu hastaya veritabanı tetikleyicisiyle (*"Randevunuz Onaylandı"*) bildirilir ve doktorun ana sayfasında onaylı görünür. Saat `17:00` sonrasında onay işlemi kilitlenip **`17:00 sonrası onay verilemez`** rozeti gösterilir.
+- **Yalnızca O Günün Randevuları, 1 Saat Kuralı & 17:00 Kuralı:** Sadece içinde bulunulan güne ve sekreterin kendi kliniğine ait randevular saat sırasına göre listelenir. Saat `17:00` öncesinde ve randevu saatinden itibaren 1 saatlik katılım penceresi içinde **`✓ Onayla`** ve onay pencereli **`✕ İptal`** butonları aktiftir; onaylanan randevu hastaya veritabanı tetikleyicisiyle (*"Randevunuz Onaylandı"*) bildirilir ve doktorun ana sayfasında onaylı görünür. Randevu saati 1 saatten fazla geçmişse **`Randevu saati geçti`**, saat `17:00` sonrasında ise **`17:00 sonrası onay verilemez`** rozeti gösterilip onay butonu kilitlenir.
 
 ## 3. Ödemeler & Vezne (`SecretaryPaymentsScreen` — `/payments`)
 - **Özet Kartlar ve Aylık Yenilenme:** Solda **`Ödeme Bekleyenler`** (tüm açık tedavilerin toplam kalan bakiyesi), sağda ise her ay başında otomatik sıfırlanan **`Tamamlananlar (<Ay>)`** kartı yer alır.
