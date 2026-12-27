@@ -29,7 +29,7 @@ class Validators {
     final text = value ?? '';
     if (text.isEmpty) return 'Şifre zorunludur.';
     if (text.length < 8) return 'Şifre en az 8 karakter olmalıdır.';
-    if (!RegExp(r'[A-Z]').hasMatch(text)) {
+    if (!RegExp(r'[A-ZÇĞİÖŞÜ]').hasMatch(text)) {
       return 'Şifre en az bir büyük harf içermelidir.';
     }
     if (!RegExp(r'[0-9]').hasMatch(text)) {

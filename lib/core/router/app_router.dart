@@ -193,14 +193,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: '/appointments/:id',
-        builder: (_, _) => const _UpcomingModuleScreen(
-          title: 'Randevu Detayı',
-          icon: Icons.event_note_rounded,
-          showBack: true,
-        ),
-      ),
-      GoRoute(
         path: '/treatments/:id',
         builder: (_, state) => TreatmentPlansScreen(
           initialPlanId: state.pathParameters['id'],
@@ -284,54 +276,5 @@ class _RoleAwareTreatmentsRoute extends ConsumerWidget {
       return DentistTreatmentsScreen(initialPatientId: initialPatientId);
     }
     return const TreatmentPlansScreen();
-  }
-}
-
-class _UpcomingModuleScreen extends StatelessWidget {
-  const _UpcomingModuleScreen({
-    required this.title,
-    required this.icon,
-    this.showBack = false,
-  });
-
-  final String title;
-  final IconData icon;
-  final bool showBack;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        automaticallyImplyLeading: showBack,
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 48, color: theme.colorScheme.primary),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Bu ekran bir sonraki adımda tasarlanıp eklenecektir.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

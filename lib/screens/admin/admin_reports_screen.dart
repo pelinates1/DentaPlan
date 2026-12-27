@@ -194,11 +194,14 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
                 a.scheduledAt.toLocal().month == focusedMonth)
             .toList();
 
-    final completedCount = periodAppts.isNotEmpty
-        ? periodAppts.where((a) => a.status == AppointmentStatus.completed).length
-        : analytics.completedAppointments;
+    final useFallbackAnalytics = focusedMonth == null && appointments.isEmpty;
+    final completedCount = useFallbackAnalytics
+        ? analytics.completedAppointments
+        : periodAppts
+            .where((a) => a.status == AppointmentStatus.completed)
+            .length;
     final totalApptCount =
-        periodAppts.isNotEmpty ? periodAppts.length : analytics.totalAppointments;
+        useFallbackAnalytics ? analytics.totalAppointments : periodAppts.length;
     final completionPct = totalApptCount > 0
         ? ((completedCount / totalApptCount) * 100).round()
         : 0;

@@ -956,8 +956,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: 14),
           _fieldLabel('E-posta', isDark),
           const SizedBox(height: 6),
-          TextField(
-            controller: TextEditingController(text: user.email),
+          TextFormField(
+            key: ValueKey('profile_email_${user.email}'),
+            initialValue: user.email,
             enabled: false,
             decoration: _inputDeco(isDark),
           ),
@@ -1344,8 +1345,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           _fieldLabel('Kayıtlı E-posta', isDark),
           const SizedBox(height: 6),
-          TextField(
-            controller: TextEditingController(text: user.email),
+          TextFormField(
+            key: ValueKey('reset_email_${user.email}'),
+            initialValue: user.email,
             enabled: false,
             decoration: _inputDeco(isDark),
           ),

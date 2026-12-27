@@ -675,8 +675,17 @@ BEGIN
     'pending_receivables', COALESCE((
       SELECT SUM(GREATEST(pp.total_amount - pp.paid_amount, 0))
       FROM public.payment_plans pp
+      JOIN public.treatment_plans tp ON tp.id = pp.treatment_plan_id
       WHERE pp.status <> 'cancelled'
+        AND tp.completed_items_count > 0
         AND (v_clinic IS NULL OR pp.clinic_id = v_clinic)
+    ), 0) + COALESCE((
+      SELECT SUM(tp.total_cost)
+      FROM public.treatment_plans tp
+      WHERE tp.status <> 'cancelled'
+        AND tp.completed_items_count > 0
+        AND (v_clinic IS NULL OR tp.clinic_id = v_clinic)
+        AND NOT EXISTS (SELECT 1 FROM public.payment_plans pp WHERE pp.treatment_plan_id = tp.id)
     ), 0),
     'category_breakdown', COALESCE((
       SELECT jsonb_agg(row_to_json(t))
