@@ -2,7 +2,7 @@
 
 ## 1. Tasarım Kimliği
 
-**DentaPlan**, yüksek kontrastlı, okunaklı, modern ve mobil kullanım alışkanlıklarına uygun bir **Material 3** arayüzüne sahiptir. Varsayılan olarak **Gece & Buz Mavi** koyu tema aktif gelir; kullanıcı Ayarlar ekranından Açık (Light) temaya da geçebilir. Tüm renk ve bileşen kuralları tek bir merkezi dosyadan (`lib/core/theme/app_theme.dart`) yönetilir.
+**DentaPlan**, yüksek kontrastlı, okunaklı, modern ve mobil kullanım alışkanlıklarına uygun bir **Material 3** arayüzüne sahiptir. Varsayılan olarak **Gece & Buz Mavi** koyu tema aktif gelir; kullanıcı her sayfanın üst barındaki Ay/Güneş ikonuyla (`DentaAppBar`) tek dokunuşla Açık (Light) temaya geçebilir. Tüm renk ve bileşen kuralları tek bir merkezi dosyadan (`lib/core/theme/app_theme.dart`) yönetilir.
 
 ### Renk Sistemi (Gece & Buz Mavi)
 | Rol | Hex Kodu | Kullanım |
@@ -33,14 +33,14 @@
 
 ## 2. Rol Bazlı Alt Navigasyon
 
-Hem Mobil hem Web ekranlarında en altta, üst köşeleri geniş yuvarlatılmış (`26px`) cam görünümlü alt navigasyon barı yer alır. **Ana Sayfa** her rolde tam ortada (3. sırada) konumlanır; aktif ve üzerine gelinen sekme kobalt-buz mavisi üst ışık çizgisi ve spot parıltısı ile vurgulanır:
+Hem Mobil hem Web ekranlarında en altta, üst köşeleri geniş yuvarlatılmış (`26px`) cam görünümlü alt navigasyon barı yer alır. Aktif ve üzerine gelinen sekme kobalt-buz mavisi üst ışık çizgisi ve spot parıltısı ile vurgulanır; sekme sayısı ve üst bar aksiyonları her rolün görev kapsamına göre sadeleştirilmiştir:
 
-| Rol | Ana Sekmeler (Ana Sayfa Ortada) | Bildirimler & Ekran İçi Erişim |
+| Rol | Alt Bar Sekmeleri | Üst Bar & Ekran İçi Erişim |
 |---|---|---|
-| **`patient`** | Keşfet • Randevu Al • **Ana Sayfa** • Tedaviler • Profil | Üst bar: Ay/Güneş Tema + Bildirimler · Kart/Profil içi: Diş Şemam, Ödemelerim, Randevularım |
-| **`dentist`** | Keşfet • Randevular • **Ana Sayfa** • Tedaviler • Profil | Bildirimler, Yeni Tedavi Planı, Hasta Diş Şeması, Ayarlar |
-| **`secretary`** | Randevular • Ödemeler • **Ana Sayfa** • Raporlar • Profil | Bildirimler, Tedaviler, Klinikler, Ayarlar |
-| **`admin`** | Yönetim • Raporlar • **Ana Sayfa** • Randevular • Profil | Bildirimler, Personel Ekle, Ödemeler, Ayarlar |
+| **`patient`** | Keşfet • Randevu Al • **Ana Sayfa** • Tedaviler • Profil (5 sekme) | Üst bar: Ay/Güneş Tema + Bildirimler · Kart/Profil içi: Diş Şemam, Randevularım, Kalan Toplam Ödeme |
+| **`dentist`** | Randevular • **Ana Sayfa** • Tedaviler (3 sekme) | Üst bar: Ay/Güneş Tema + Güvenli Çıkış · Tedaviler içi: Düzenlenebilir FDI Şema, Planlar, Yeni Randevu Ver |
+| **`secretary`** | **Randevu Onayı** • Ödemeler (2 sekme) | Üst bar: Ay/Güneş Tema + Güvenli Çıkış · 17:00 onay kuralı, hasta bazlı ödeme planı & tahsilat |
+| **`admin`** | Personel • **Raporlar** • Ücret Tarifesi (3 sekme) | Üst bar: Ay/Güneş Tema + Güvenli Çıkış · 12 aylık grafik, Son 7 Gün denetim, personel ve resmi tarife yönetimi |
 
 ---
 
