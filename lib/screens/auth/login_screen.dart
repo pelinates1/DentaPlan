@@ -250,7 +250,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       },
     );
 
-    emailCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 300), emailCtrl.dispose);
   }
 
   @override

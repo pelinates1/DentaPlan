@@ -344,8 +344,10 @@ class _DentistAppointmentsScreenState
       },
     );
 
-    noteCtrl.dispose();
-    clinicalCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      noteCtrl.dispose();
+      clinicalCtrl.dispose();
+    });
   }
 
   @override

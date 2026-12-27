@@ -288,7 +288,7 @@ class _DentistTreatmentsScreenState
       },
     );
 
-    noteCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 300), noteCtrl.dispose);
   }
 
   Future<void> _completeStep(TreatmentItem item, String patientId) async {
@@ -725,9 +725,11 @@ class _DentistTreatmentsScreenState
       },
     );
 
-    titleCtrl.dispose();
-    summaryCtrl.dispose();
-    toothCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      titleCtrl.dispose();
+      summaryCtrl.dispose();
+      toothCtrl.dispose();
+    });
   }
 
   Future<void> _submitDoctorBooking({

@@ -1276,8 +1276,10 @@ class _DentistHomeBodyState extends ConsumerState<_DentistHomeBody> {
       },
     );
 
-    careCtrl.dispose();
-    clinicalCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      careCtrl.dispose();
+      clinicalCtrl.dispose();
+    });
   }
 
   @override
