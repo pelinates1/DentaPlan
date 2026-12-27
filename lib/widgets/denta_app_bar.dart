@@ -86,8 +86,10 @@ class DentaAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ),
         ),
 
-        // Notifications Button (hidden for Dentist and Secretary)
-        if (user?.isDentist != true && user?.isSecretary != true)
+        // Notifications Button (Patient only; hidden for Dentist, Secretary, Admin)
+        if (user?.isDentist != true &&
+            user?.isSecretary != true &&
+            user?.isAdmin != true)
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Tooltip(
@@ -138,8 +140,10 @@ class DentaAppBar extends ConsumerWidget implements PreferredSizeWidget {
             ),
           ),
 
-        // Quick Logout Button for Dentist & Secretary (roles without Profil tab)
-        if (user?.isDentist == true || user?.isSecretary == true)
+        // Quick Logout Button for staff roles without Profil tab
+        if (user?.isDentist == true ||
+            user?.isSecretary == true ||
+            user?.isAdmin == true)
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Tooltip(

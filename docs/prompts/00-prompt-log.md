@@ -28,3 +28,4 @@ Bu dosya, **DentaPlan** projesinde PDD (Prompt Driven Development) yaklaşımı 
 | **P-16** | `16-dis-hekimi-tedaviler-ve-dis-semasi.md` | Diş Hekimi 3'ü 1 Arada Tedaviler, Düzenlenebilir FDI Diş Şeması, Resmi Tarife ve Çakışmasız Randevu Verme | Tamamlandı |
 | **P-17** | `17-sekreter-randevu-onayi.md` | Sekreter 2 Sekmeli Alt Bar, Üst Bar Çıkışı, 09:00–17:00 Randevu Saatleri ve 17:00 Kuralı ile Randevu Onayı | Tamamlandı |
 | **P-18** | `18-sekreter-odemeler-vezne.md` | Sekreter Ödemeler, Hasta Bazlı Gruplama, Aylık Yenilenen Tamamlananlar, Peşin/Taksit RPC ve Tahsilat | Tamamlandı |
+| **P-19** | `19-klinik-muduru-raporlar.md` | Klinik Müdürü 3 Sekmeli Alt Bar, Üst Bar Çıkışı, 12 Aylık Gelir Grafiği ve 7 Günlük Denetim Kayıtları | Tamamlandı |

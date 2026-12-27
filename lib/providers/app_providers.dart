@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/config/supabase_config.dart';
 import '../models/models.dart';
+import '../repositories/admin_repository.dart';
 import '../repositories/appointment_repository.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/clinic_repository.dart';
@@ -38,6 +39,10 @@ final paymentRepositoryProvider = Provider<PaymentRepository>((ref) {
 
 final communicationRepositoryProvider = Provider<CommunicationRepository>((ref) {
   return CommunicationRepository(ref.watch(supabaseServiceProvider));
+});
+
+final adminRepositoryProvider = Provider<AdminRepository>((ref) {
+  return AdminRepository(ref.watch(supabaseServiceProvider));
 });
 
 // --- Theme (Default: Gece & Buz Mavi Dark Theme) ---
@@ -204,6 +209,25 @@ final notificationsStreamProvider =
 final unreadNotificationsCountProvider = Provider<int>((ref) {
   final items = ref.watch(notificationsStreamProvider).valueOrNull ?? const [];
   return items.where((n) => !n.isRead).length;
+});
+
+// --- Admin Analytics, Staff & Weekly Audit Logs ---
+final clinicAnalyticsProvider = FutureProvider<ClinicAnalyticsSummary>((ref) {
+  final uid = ref.watch(currentUserProvider.select((u) => u.valueOrNull?.id));
+  if (uid == null) return Future.value(const ClinicAnalyticsSummary());
+  return ref.watch(adminRepositoryProvider).fetchClinicAnalytics();
+});
+
+final weeklyAuditLogsProvider = FutureProvider<List<AuditLog>>((ref) {
+  final uid = ref.watch(currentUserProvider.select((u) => u.valueOrNull?.id));
+  if (uid == null) return Future.value(const []);
+  return ref.watch(adminRepositoryProvider).fetchWeeklyAuditLogs();
+});
+
+final staffMembersProvider = FutureProvider<List<StaffMember>>((ref) {
+  final uid = ref.watch(currentUserProvider.select((u) => u.valueOrNull?.id));
+  if (uid == null) return Future.value(const []);
+  return ref.watch(adminRepositoryProvider).fetchStaffMembers();
 });
 
 // --- Patient's Own Star Ratings ---

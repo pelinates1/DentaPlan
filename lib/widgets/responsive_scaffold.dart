@@ -37,34 +37,22 @@ class ResponsiveScaffold extends ConsumerWidget {
       case AppRoleCode.admin:
         return const [
           _NavItem(
-            label: 'Yönetim',
-            icon: Icons.admin_panel_settings_outlined,
-            selectedIcon: Icons.admin_panel_settings_rounded,
+            label: 'Personel',
+            icon: Icons.groups_outlined,
+            selectedIcon: Icons.groups_rounded,
             route: '/admin/users',
           ),
           _NavItem(
             label: 'Raporlar',
             icon: Icons.bar_chart_outlined,
             selectedIcon: Icons.bar_chart_rounded,
-            route: '/clinic/analytics',
-          ),
-          _NavItem(
-            label: 'Ana Sayfa',
-            icon: Icons.home_outlined,
-            selectedIcon: Icons.home_rounded,
             route: '/home',
           ),
           _NavItem(
-            label: 'Randevular',
-            icon: Icons.calendar_month_outlined,
-            selectedIcon: Icons.calendar_month_rounded,
-            route: '/appointments',
-          ),
-          _NavItem(
-            label: 'Profil',
-            icon: Icons.person_outline_rounded,
-            selectedIcon: Icons.person_rounded,
-            route: '/profile',
+            label: 'Ücret Tarifesi',
+            icon: Icons.sell_outlined,
+            selectedIcon: Icons.sell_rounded,
+            route: '/admin/tariff',
           ),
         ];
       case AppRoleCode.secretary:
