@@ -29,7 +29,12 @@ docs/
 ├── 05-ui-ux-guidelines.md                 # Tasarım prensipleri, odontogram renkleri, responsive yapı
 ├── 06-authentication-authorization.md     # Kurumsal e-posta kuralları, 4 rol yetki matrisi ve RLS
 ├── modules/                               # 10 modül bazlı detaylı spesifikasyon dokümanı
-└── prompts/                               # Modül promptları ve 00-prompt-log.md izlenebilirlik günlüğü
+└── prompts/                               # 5 alt klasöre bölünmüş 22 PDD promptu + 00-prompt-log.md
+    ├── 01-altyapi-ve-kimlik/              # Veritabanı, tema, giriş, kayıt, beni hatırla (P-01..P-05)
+    ├── 02-hasta/                          # Hasta ekranları, bildirimler ve testler (P-06..P-13)
+    ├── 03-dis-hekimi/                     # Diş Hekimi çalışma alanı (P-14..P-16)
+    ├── 04-sekreter/                       # Sekreter randevu onayı ve ödemeler (P-17..P-18)
+    └── 05-klinik-muduru-ve-guvenlik/      # Klinik Müdürü ve klinik izolasyonu (P-19..P-22)
 ```
 
 ---
